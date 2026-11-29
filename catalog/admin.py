@@ -16,8 +16,8 @@ class RegionAdmin(admin.ModelAdmin):
 
 @admin.register(PlantSpecies)
 class PlantSpeciesAdmin(admin.ModelAdmin):
-    list_display = ("common_name", "scientific_name", "seller", "setting", "price", "stock_qty", "is_invasive", "is_active")
-    list_filter = ("setting", "is_invasive", "is_active", "regions")
+    list_display = ("common_name", "scientific_name", "seller", "setting", "price", "stock_qty", "is_invasive", "is_active", "is_removed")
+    list_filter = ("is_removed", "is_active", "setting", "is_invasive", "regions")
     search_fields = ("common_name", "scientific_name")
     list_select_related = ("seller",)
     autocomplete_fields = ("seller",)

@@ -29,6 +29,6 @@ class OrderAdmin(admin.ModelAdmin):
 
 @admin.register(OrderItem)
 class OrderItemAdmin(admin.ModelAdmin):
-    list_display = ("order", "species", "quantity", "unit_price")
+    list_display = ("order", "species_name", "species", "quantity", "unit_price")
     list_select_related = ("order", "species")
     autocomplete_fields = ("order", "species")
