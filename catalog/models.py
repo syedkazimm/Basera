@@ -5,6 +5,7 @@ Catalog: the ERD's Region, PlantSpecies (Listing) and SpeciesRegion entities
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Region(models.Model):
@@ -19,6 +20,31 @@ class Region(models.Model):
         return self.name
 
 
+# Soils and ecological roles a seller can pick on Add a plant (several of each).
+# They are stored as comma-separated text in suitable_soils / ecological_role,
+# which matching/vocabulary.py already reads by keyword.
+SOIL_CHOICES = [
+    ("Sandy", "Drains fast"),
+    ("Loam", "Balanced, rich"),
+    ("Clay", "Holds water"),
+    ("Rocky", "Stony, well drained"),
+]
+ECOLOGICAL_ROLE_CHOICES = [
+    "Shade & cooling",
+    "Food",
+    "Pollinators",
+    "Erosion control",
+    "Ornamental",
+    "Medicinal",
+]
+
+
+class PlantSpeciesQuerySet(models.QuerySet):
+    def not_removed(self):
+        """Every listing its seller hasn't removed (US-14)."""
+        return self.filter(is_removed=False)
+
+
 class PlantSpecies(models.Model):
     """A species offered for sale by a seller (ERD: "PlantSpecies (Listing)")."""
 
@@ -26,6 +52,16 @@ class PlantSpecies(models.Model):
         INDOOR = "INDOOR", "Indoor"
         OUTDOOR = "OUTDOOR", "Outdoor"
         BOTH = "BOTH", "Both"
+
+    class LightNeed(models.TextChoices):
+        FULL_SUN = "Full sun", "Full sun"
+        PARTIAL_SHADE = "Partial shade", "Partial shade"
+        SHADE = "Shade", "Shade"
+
+    class WaterNeed(models.TextChoices):
+        LOW = "Low", "Low"
+        MEDIUM = "Medium", "Medium"
+        HIGH = "High", "High"
 
     # PROTECT: a seller who still has listings cannot be hard-deleted (their
     # listings may be referenced by past orders); deactivate the user instead.
@@ -37,8 +73,8 @@ class PlantSpecies(models.Model):
     common_name = models.CharField(max_length=150)
     scientific_name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    light_need = models.CharField(max_length=50)
-    water_need = models.CharField(max_length=50)
+    light_need = models.CharField(max_length=50, choices=LightNeed.choices)
+    water_need = models.CharField(max_length=50, choices=WaterNeed.choices)
     suitable_soils = models.CharField(max_length=255)
     setting = models.CharField(max_length=10, choices=Setting.choices)
     ecological_role = models.CharField(max_length=255, blank=True)
@@ -49,7 +85,13 @@ class PlantSpecies(models.Model):
     stock_qty = models.PositiveIntegerField(default=0)
     image = models.ImageField(upload_to="species/", blank=True)
     is_active = models.BooleanField(default=True)
+    # US-14 soft delete: a removed listing is hidden everywhere (catalogue,
+    # matches, the seller's pages) but the row stays, so past orders that point
+    # to it keep working. Removal can't be undone from the site.
+    is_removed = models.BooleanField(default=False)
+    removed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     regions = models.ManyToManyField(
         Region,
@@ -57,6 +99,8 @@ class PlantSpecies(models.Model):
         related_name="species",
         blank=True,
     )
+
+    objects = PlantSpeciesQuerySet.as_manager()
 
     class Meta:
         verbose_name = "plant species"
@@ -68,13 +112,33 @@ class PlantSpecies(models.Model):
                 name="catalog_plantspecies_setting_valid",
             ),
             models.CheckConstraint(
-                condition=models.Q(price__gte=0),
-                name="catalog_plantspecies_price_gte_0",
+                # US-13: a listing's price must be more than Rs 0.
+                condition=models.Q(price__gt=0),
+                name="catalog_plantspecies_price_gt_0",
             ),
         ]
 
     def __str__(self):
         return f"{self.common_name} ({self.scientific_name})"
+
+    def remove(self):
+        """US-14: soft-delete this listing and take it out of every cart."""
+        self.is_removed = True
+        self.removed_at = timezone.now()
+        self.save(update_fields=["is_removed", "removed_at", "updated_at"])
+        self.cart_items.all().delete()
+
+    @staticmethod
+    def _split(text):
+        return [part.strip() for part in (text or "").split(",") if part.strip()]
+
+    @property
+    def soil_list(self):
+        return self._split(self.suitable_soils)
+
+    @property
+    def ecological_role_list(self):
+        return self._split(self.ecological_role)
 
 
 class SpeciesRegion(models.Model):
