@@ -852,6 +852,23 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 .bt-reason--no-match .bt-reason__icon { color: #a93a25; }
 .bt-reason--no-match { color: var(--bt-muted); }
 .bt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* US-11: filter and sort controls above the shortlist */
+.bt-filters { display: grid; gap: 16px; margin-bottom: 26px; padding: 20px 24px; border: 1px solid var(--bt-line); border-radius: 20px; background: var(--bt-card); }
+.bt-filters__form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 16px; align-items: start; }
+.bt-filters__form .bt-input { width: 100%; padding-left: 20px; }
+/* the button lines up with the inputs, under the labels, even when an error shows */
+.bt-filters__apply { min-width: 150px; margin-top: 33px; }
+.bt-spinner { display: none; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bt-spin 700ms linear infinite; }
+.bt-spinner.htmx-request { display: inline-block; }
+@keyframes bt-spin { to { transform: rotate(360deg); } }
+.bt-filters__active { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }
+.bt-filters__active ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.bt-filterchip { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 1px solid var(--bt-sage); border-radius: 999px; background: var(--bt-sage-tint); color: var(--bt-forest); font-weight: 700; text-decoration: none; }
+.bt-filterchip:hover { border-color: var(--bt-forest); }
+.bt-filters__clear { display: inline-flex; align-items: center; min-height: 44px; color: var(--bt-forest); font-weight: 700; }
+.bt-shortlist .bt-notice { margin: 0; }
+@media (max-width: 1100px) { .bt-filters__form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bt-filters__apply { grid-column: 1 / -1; justify-self: start; margin-top: 0; } }
+@media (max-width: 700px) { .bt-filters { padding: 16px; } .bt-filters__form { grid-template-columns: minmax(0, 1fr); } .bt-filters__apply { justify-self: stretch; } }
 .bt-nofit { display: grid; gap: 14px; margin-bottom: 36px; padding: 28px; }
 .bt-nofit p { margin: 0; }
 .bt-relax { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }

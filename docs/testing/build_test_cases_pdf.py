@@ -371,6 +371,24 @@ NEW_SECT += [
     ]),
 ]
 
+MF = "matching.test_filters.FilterAndSortTests."
+NEW_SECT += [
+    ("A24. Filter and sort matches - US-11 (matching/test_filters.py)", [
+        ("MF-01", "Filter by purpose", "Only plants with that purpose are listed", MF + "test_purpose_keeps_only_plants_with_that_purpose"),
+        ("MF-02", "Filter by indoor or outdoor", "Plants that grow in both settings stay", MF + "test_indoor_or_outdoor_also_keeps_plants_that_grow_in_both"),
+        ("MF-03", "Set a maximum price", "A plant at exactly that price is included", MF + "test_maximum_price_includes_a_plant_at_exactly_that_price"),
+        ("MF-04", "Sort by price, both directions", "Order follows the price", MF + "test_sorting_by_price_both_ways"),
+        ("MF-05", "Filter or sort the list", "Each plant keeps its rank and score", MF + "test_rank_and_score_do_not_change_when_filtered_or_sorted"),
+        ("MF-06", "Active filters", "Count shown, with a removable chip for each filter", MF + "test_active_filters_show_a_count_and_removable_chips"),
+        ("MF-07", "Clear filters", "Links back to the full list", MF + "test_clear_filters_links_to_the_full_list"),
+        ("MF-08", "Filters that leave nothing", "Says so and offers to clear them", MF + "test_filters_that_leave_nothing_say_so_and_can_be_cleared"),
+        ("MF-09", "Price that is not a valid number", "Error shown; the other filters still apply", MF + "test_a_price_that_is_not_valid_is_explained_and_ignored"),
+        ("MF-10", "Use the controls with JavaScript on", "Only the shortlist is replaced and the address updates", MF + "test_htmx_gets_only_the_shortlist_and_a_tidy_address"),
+        ("MF-11", "Invasive plant that passes the filters", "Never listed", MF + "test_filters_cannot_bring_in_an_invasive_plant"),
+        ("MF-12", "Filter another customer's matches", "404", MF + "test_another_customers_profile_is_still_a_404"),
+    ]),
+]
+
 # --------------------------------------------------------------------------------------
 # Manual cases: (ID, test case, expected result, result)
 # Result words: Pass | Carried over (files unchanged since Shehroze's run) | Not re-run | Open
@@ -518,7 +536,7 @@ def build(out):
         Paragraph(f"Run on the dev branch (commit {commit}, branch {branch}) on {date.today():%d %B %Y}. "
                   "Sections A1 to A6 and tests M-01 to M-19 are Shehroze's original cases, re-run on dev. "
                   "Sections A7 to A21, M-20 to M-47 and section C were added after the catalogue, cart, grow profile, "
-                  "matching and landing page work was merged, and production setup was added. A21 covers My Profile (US-05) and A22 and A23 editing and deleting a grow profile (US-07).", note),
+                  "matching and landing page work was merged, and production setup was added. A21 covers My Profile (US-05), A22 and A23 editing and deleting a grow profile (US-07), and A24 filtering and sorting matches (US-11).", note),
         Paragraph("Result words: Pass = performed and passed. Carried over = the files are unchanged since Shehroze's "
                   "passing run (checked with git diff). Not re-run = could not be repeated in this run (reason given). "
                   "Open = a known gap to close before release.", note),

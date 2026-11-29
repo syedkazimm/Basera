@@ -3,8 +3,12 @@
 
 {% block title %}Your matches{% endblock %}
 
+{% comment %}Back and Forward reload the page, so the filters always agree with the address.{% endcomment %}
+{% block head %}<meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true}'>{% endblock %}
+
 {% comment %}
-  US-08 (Figma "Match results"). Needs: profile, summary, total, matches, show_all, viewer.
+  US-08 and US-11 (Figma "Match results"). Needs: profile, summary, total, found,
+  matches, selection, show_all, viewer.
 {% endcomment %}
 
 {% block content %}
@@ -21,9 +25,9 @@
 
   {% if not has_fit %}
     <section class="bt-panel bt-nofit" aria-labelledby="nofit-title">
-      <h2 class="bt-section-title" id="nofit-title">{% if matches %}No strong matches for this profile yet{% else %}No native species match this profile{% endif %}</h2>
+      <h2 class="bt-section-title" id="nofit-title">{% if total %}No strong matches for this profile yet{% else %}No native species match this profile{% endif %}</h2>
       <p>Basera only suggests native, non-invasive plants. Try relaxing one answer below to see more options.</p>
-      {% if matches %}
+      {% if total %}
       <ul class="bt-relax">
         {% for h in hints %}
         <li><strong>{{ h.label }}</strong><span>{% if h.best %}Adds the most · {% endif %}+{{ h.gained }} plant{{ h.gained|pluralize }}</span></li>
@@ -42,32 +46,8 @@
     </section>
   {% endif %}
 
-  {% if matches %}
-    <div class="bt-section__head">
-      <div>
-        <h2 class="bt-section-title">{{ total }} native plant{{ total|pluralize }} match{{ total|pluralize:"es," }} your space</h2>
-        <p class="bt-muted">Ranked from best fit to weakest fit. Scores are out of 100.</p>
-      </div>
-      <ul class="bt-legend" aria-label="Score guide">
-        <li><span class="bt-fit bt-fit--great">70–100</span> Great fit</li>
-        <li><span class="bt-fit bt-fit--good">40–69</span> Good fit</li>
-        <li><span class="bt-fit bt-fit--low">Under 40</span> Low fit</li>
-      </ul>
-    </div>
-    <p class="bt-notice">Invasive species are never shown in matches. Plants that are out of stock stay on the list and are marked.</p>
-
-    <ol class="bt-matches">
-      {% for m in matches %}
-        {% include "matching/_match_card.html" %}
-      {% endfor %}
-    </ol>
-
-    {% if total > 5 %}
-      <p class="bt-matches__more">
-        {% if show_all %}Showing all {{ total }} matches · <a href="?">Show the top 5</a>
-        {% else %}Showing the top {{ matches|length }} of {{ total }} matches · <a class="bt-btn bt-btn--outline" href="?all=1">Show all {{ total }} matches</a>{% endif %}
-      </p>
-    {% endif %}
+  {% if total %}
+    {% include "matching/_shortlist.html" %}
   {% endif %}
 </div>
 {% endblock %}
