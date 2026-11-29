@@ -1,0 +1,75 @@
+{% comment %}
+  US-11: the part of the page that the filter and sort controls replace. Every
+  control also works as a plain link or form when JavaScript is off.
+{% endcomment %}
+<div id="match-shortlist" class="bt-shortlist">
+  <div class="bt-section__head">
+    <div>
+      <h2 class="bt-section-title" id="shortlist-title" tabindex="-1" aria-live="polite">
+        {% if selection.filtered %}Showing {{ found }} of {{ total }} match{{ total|pluralize:"es" }}
+        {% else %}{{ total }} native plant{{ total|pluralize }} match{{ total|pluralize:"es," }} your space{% endif %}
+      </h2>
+      <p class="bt-muted">{{ selection.sentence }} Scores are out of 100.</p>
+    </div>
+    <ul class="bt-legend" aria-label="Score guide">
+      <li><span class="bt-fit bt-fit--great">70–100</span> Great fit</li>
+      <li><span class="bt-fit bt-fit--good">40–69</span> Good fit</li>
+      <li><span class="bt-fit bt-fit--low">Under 40</span> Low fit</li>
+    </ul>
+  </div>
+
+  <section class="bt-filters" aria-label="Filter and sort">
+    <form class="bt-filters__form" method="get" action="{% url 'match_profile' profile.pk %}" novalidate
+          hx-get="{% url 'match_profile' profile.pk %}" hx-target="#match-shortlist" hx-swap="outerHTML"
+          hx-push-url="true" hx-indicator="#filters-spinner" hx-disabled-elt="find button">
+      {% for field in selection.form %}
+        <div class="bt-field{% if field.errors %} is-invalid{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="bt-error">{{ error }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="bt-btn bt-filters__apply" id="filters-apply" type="submit">
+        <span class="bt-spinner htmx-indicator" id="filters-spinner" aria-hidden="true"></span>Apply
+      </button>
+    </form>
+
+    {% if selection.filtered %}
+      <div class="bt-filters__active">
+        <span class="bt-muted" id="active-filters-label">Active filters:</span>
+        <ul aria-labelledby="active-filters-label">
+          {% for chip in selection.chips %}
+            <li><a class="bt-filterchip" href="{% url 'match_profile' profile.pk %}{{ chip.query }}"
+                   hx-get="{% url 'match_profile' profile.pk %}{{ chip.query }}" hx-target="#match-shortlist"
+                   hx-swap="outerHTML" hx-push-url="true" aria-label="Remove filter: {{ chip.label }}">{{ chip.label }} <span aria-hidden="true">✕</span></a></li>
+          {% endfor %}
+        </ul>
+        <a class="bt-filters__clear" href="{% url 'match_profile' profile.pk %}"
+           hx-get="{% url 'match_profile' profile.pk %}" hx-target="#match-shortlist" hx-swap="outerHTML"
+           hx-push-url="true">Clear filters</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <p class="bt-notice">Invasive species are never shown in matches. Plants that are out of stock stay on the list and are marked.</p>
+
+  {% if matches %}
+    <ol class="bt-matches">
+      {% for m in matches %}
+        {% include "matching/_match_card.html" %}
+      {% endfor %}
+    </ol>
+  {% else %}
+    <div class="bt-panel bt-nofit">
+      <h3>No matches fit these filters</h3>
+      <p>Remove a filter above, or clear them all to see the full list again.</p>
+    </div>
+  {% endif %}
+
+  {% if total > 5 and not selection.changed %}
+    <p class="bt-matches__more">
+      {% if show_all %}Showing all {{ total }} matches · <a href="?">Show the top 5</a>
+      {% else %}Showing the top {{ matches|length }} of {{ total }} matches · <a class="bt-btn bt-btn--outline" href="?all=1">Show all {{ total }} matches</a>{% endif %}
+    </p>
+  {% endif %}
+</div>

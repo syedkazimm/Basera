@@ -112,3 +112,14 @@
     }
   });
 })();
+
+// 5. Match filters (US-11). The controls are replaced along with the shortlist,
+//    so if the one that was used has gone, focus moves to the new result count.
+(function () {
+  document.addEventListener("htmx:afterSettle", function (event) {
+    var target = event.detail && event.detail.target;
+    if (!target || target.id !== "match-shortlist" || document.activeElement !== document.body) return;
+    var heading = document.getElementById("shortlist-title");
+    if (heading) heading.focus({ preventScroll: true });
+  });
+})();
