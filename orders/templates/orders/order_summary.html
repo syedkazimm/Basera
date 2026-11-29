@@ -22,7 +22,8 @@
         <li class="bt-cart-line">
           <div class="bt-cart-line__body">
             <p class="bt-cart-line__name">
-              <a href="{% url 'species_detail' item.species.pk %}">{{ item.species.common_name }}</a>
+              {# The name saved when the order was placed (US-14); no link once the seller has removed or paused the plant. #}
+              {% if item.species.is_active and not item.species.is_removed %}<a href="{% url 'species_detail' item.species.pk %}">{{ item.species_name|default:item.species.common_name }}</a>{% else %}{{ item.species_name|default:item.species.common_name }}{% endif %}
             </p>
             <p class="bt-card__sci">{{ item.species.scientific_name }}</p>
             <p class="bt-cart-line__meta">{{ item.quantity }} &times; Rs {{ item.unit_price|floatformat:"0g" }} &middot; Sold by {{ item.species.seller.full_name }}</p>

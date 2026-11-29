@@ -218,6 +218,22 @@ class OrderSummaryTests(TestCase):
         self.assertContains(response, "Cash on Delivery")
         self.assertContains(response, "Rs 900")
 
+    def test_summary_keeps_the_name_and_price_after_the_seller_edits_or_removes(self):
+        # US-14: past orders keep the plant's name and the price paid.
+        self.neem.common_name = "Renamed tree"
+        self.neem.price = Decimal("999")
+        self.neem.save()
+        self.client.force_login(self.customer)
+        response = self.client.get(reverse("order_summary", args=[self.order.pk]))
+        self.assertContains(response, "Neem")
+        self.assertNotContains(response, "Renamed tree")
+        self.assertContains(response, "Rs 450")
+
+        self.neem.remove()
+        response = self.client.get(reverse("order_summary", args=[self.order.pk]))
+        self.assertContains(response, "Neem")
+        self.assertNotContains(response, reverse("species_detail", args=[self.neem.pk]))
+
     def test_someone_elses_order_is_a_404(self):
         self.client.force_login(self.other)
         response = self.client.get(reverse("order_summary", args=[self.order.pk]))
