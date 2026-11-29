@@ -60,6 +60,11 @@
           </form>
           <a class="bt-btn bt-btn--outline" href="{% url 'cart' %}">View cart</a>
         {% endif %}
+        {% if is_owner %}
+          {# US-14: the seller who listed this plant can change or remove it. #}
+          <a class="bt-btn bt-btn--outline" href="{% url 'listing_edit' species.pk %}">Edit</a>
+          <a class="bt-btn bt-btn--danger-outline" href="{% url 'listing_remove' species.pk %}">Remove</a>
+        {% endif %}
       </div>
 
       <dl class="bt-facts">

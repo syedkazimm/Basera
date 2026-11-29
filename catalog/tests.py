@@ -39,9 +39,11 @@ class CatalogConstraintTests(TestCase):
         self.assertEqual(self.species.stock_qty, 0)
 
     def test_price_not_negative(self):
-        with self.assertRaises(IntegrityError), transaction.atomic():
-            PlantSpecies.objects.filter(pk=self.species.pk).update(price=Decimal("-0.01"))
-        PlantSpecies.objects.filter(pk=self.species.pk).update(price=Decimal("0.00"))
+        # US-13: the price must be more than Rs 0, so 0 is rejected too.
+        for price in (Decimal("-0.01"), Decimal("0.00")):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                PlantSpecies.objects.filter(pk=self.species.pk).update(price=price)
+        PlantSpecies.objects.filter(pk=self.species.pk).update(price=Decimal("0.01"))
 
     def test_setting_must_be_valid(self):
         with self.assertRaises(IntegrityError), transaction.atomic():

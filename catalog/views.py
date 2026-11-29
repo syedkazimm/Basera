@@ -51,6 +51,7 @@ def species_detail(request, pk):
         "regions": regions,
         "related": related,
         "viewer": _viewer(request.user),
+        "is_owner": request.user.is_authenticated and species.seller_id == request.user.pk,
         "in_stock": species.stock_qty > 0,
         "purchasable": (not species.is_invasive) and species.stock_qty > 0,
         **page_band(

@@ -92,6 +92,9 @@ class OrderItem(models.Model):
         on_delete=models.PROTECT,
         related_name="order_items",
     )
+    # Copied from the listing when the order is placed, so the order keeps the
+    # name and price the buyer saw even if the seller edits or removes it (US-14).
+    species_name = models.CharField(max_length=150, blank=True)
     quantity = models.PositiveIntegerField()
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
 
@@ -102,5 +105,10 @@ class OrderItem(models.Model):
             models.CheckConstraint(condition=models.Q(unit_price__gte=0), name="orders_orderitem_unit_price_gte_0"),
         ]
 
+    def save(self, *args, **kwargs):
+        if not self.species_name:
+            self.species_name = self.species.common_name
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"{self.quantity} x {self.species.common_name} (order #{self.order_id})"
+        return f"{self.quantity} x {self.species_name or self.species.common_name} (order #{self.order_id})"

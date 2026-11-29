@@ -20,7 +20,7 @@
       <p class="bt-welcome__tag">More plants. More happy patches.</p>
       <p class="bt-welcome__intro">Here’s what’s growing in your nursery today.</p>
       <div class="bt-actions">
-        <a class="bt-btn" href="{% url 'seller_listings' %}">+ Add a plant</a>
+        <a class="bt-btn" href="{% url 'listing_add' %}">+ Add a plant</a>
         <a class="bt-arrow-link" href="{% url 'catalogue' %}">Visit storefront ↗</a>
       </div>
     </div>
@@ -69,7 +69,7 @@
         <li>
           {% if p.image %}<img src="{{ p.image.url }}" alt="" width="52" height="52">{% else %}<img src="{% static 'catalog/img/placeholder.svg' %}" alt="" width="52" height="52">{% endif %}
           <div><strong>{{ p.common_name }}</strong><span class="{% if p.stock_qty == 0 %}bt-text-coral{% endif %}">{% if p.stock_qty == 0 %}Out of stock{% else %}{{ p.stock_qty }} left{% endif %}</span></div>
-          <a class="bt-arrow-link" href="{% url 'seller_listings' %}">Update ↗</a>
+          <a class="bt-arrow-link" href="{% url 'listing_edit' p.pk %}" aria-label="Update {{ p.common_name }}">Update ↗</a>
         </li>
         {% empty %}
         <li class="bt-empty">{% if active_count %}Every plant is well stocked.{% else %}You haven’t listed any plants yet.{% endif %}</li>

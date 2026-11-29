@@ -82,7 +82,7 @@ SECT = [
     ]),
     ("A5. Plant database rules (catalog/tests.py)", [
         ("C-01", "Stock never below zero", "Reducing stock below 0 is rejected; reaching exactly 0 is allowed", "catalog.tests.CatalogConstraintTests.test_stock_never_below_zero"),
-        ("C-02", "Negative price", "Rejected", "catalog.tests.CatalogConstraintTests.test_price_not_negative"),
+        ("C-02", "Price of 0 or less", "Rejected (must be more than Rs 0)", "catalog.tests.CatalogConstraintTests.test_price_not_negative"),
         ("C-03", "Invalid growing setting", "Only indoor / outdoor / both allowed", "catalog.tests.CatalogConstraintTests.test_setting_must_be_valid"),
         ("C-04", "Duplicate region name", "Rejected", "catalog.tests.CatalogConstraintTests.test_region_name_unique"),
         ("C-05", "Same species linked to the same region twice", "Rejected", "catalog.tests.CatalogConstraintTests.test_species_region_pair_unique"),

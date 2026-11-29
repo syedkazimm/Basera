@@ -870,3 +870,53 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Seller listings: Add a plant (US-13), Edit and Remove (US-14) ---------- */
+
+.bt-listing-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.bt-form__section { margin-top: 18px; }
+.bt-field__label { font-weight: 700; color: var(--bt-forest); font-size: 16px; }
+.bt-textarea { min-height: 120px; padding: 14px 16px; resize: vertical; line-height: 1.5; }
+
+/* Photo drop area: the file input covers it, so clicking or dropping a file works */
+.bt-drop {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 140px; padding: 20px; text-align: center; cursor: pointer;
+  border: 1.5px dashed var(--bt-line-strong); border-radius: var(--bt-radius);
+  background: var(--bt-card); color: var(--bt-forest);
+  transition: border-color 150ms ease-out, background-color 150ms ease-out;
+}
+.bt-drop:hover, .bt-drop.is-dragging { border-color: var(--bt-forest); background: var(--bt-sage-tint); }
+.bt-drop:focus-within { outline: 3px solid var(--bt-sage); outline-offset: 2px; }
+.bt-field.is-invalid .bt-drop, .bt-drop.is-invalid { border-color: var(--bt-coral); }
+.bt-drop__input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.bt-drop__title { font-weight: 700; }
+.bt-drop__hint { font-size: 14px; color: var(--bt-muted); }
+.bt-drop__thumb { width: 96px; height: 64px; object-fit: cover; border-radius: 10px; }
+
+/* Live preview card in the sidebar */
+.bt-preview { box-shadow: none; }
+.bt-preview .bt-card__name { margin: 0; font-size: 20px; }
+.bt-preview .bt-card__price { margin: 0; }
+.bt-preview__stock { margin: 0; font-size: 14px; color: var(--bt-muted); }
+
+/* Remove: outlined button on the edit page and plant page, filled one to confirm */
+.bt-btn--danger-outline { background: transparent; border-color: var(--bt-coral); color: #a93a25; }
+.bt-btn--danger-outline:hover { background: var(--bt-coral-tint); }
+.bt-btn--danger { background: #c0392b; border-color: #c0392b; }
+.bt-btn--danger:hover { background: #a93a25; }
+.bt-remove-box { justify-items: start; }
+.bt-remove-box p { margin: 0; font-size: 15px; color: var(--bt-muted); }
+
+.bt-confirm-wrap { display: grid; place-items: center; padding-top: 8px; }
+.bt-confirm {
+  width: 100%; max-width: 460px; padding: 28px; display: grid; gap: 14px;
+  border-radius: var(--bt-radius); background: var(--bt-card); box-shadow: 0 20px 50px -20px rgba(35, 57, 45, 0.45);
+}
+.bt-confirm h2 { font-size: 28px; }
+.bt-confirm p { margin: 0; line-height: 1.6; }
+.bt-confirm .bt-actions { margin-top: 6px; }
+
+@media (max-width: 700px) {
+  .bt-listing-row { grid-template-columns: 1fr; }
+}
