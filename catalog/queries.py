@@ -6,8 +6,8 @@ from .models import PlantSpecies
 
 
 def visible_species():
-    """Species a visitor may see: active listings only (inactive ones never appear)."""
-    return PlantSpecies.objects.filter(is_active=True)
+    """Species a visitor may see: active listings only (inactive or removed ones never appear)."""
+    return PlantSpecies.objects.filter(is_active=True, is_removed=False)
 
 
 def search_species(queryset, term):

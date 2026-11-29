@@ -1,4 +1,5 @@
-"""The cart (US-19): add a plant, change how many, take it out again.
+"""The cart (US-19) and checkout (US-21): add a plant, change how many, take
+it out again, then turn the cart into a real Cash-on-Delivery order.
 
 One CartItem row per species — the model enforces UNIQUE(user, species) — so
 adding a plant that is already in the cart raises its quantity instead of
@@ -18,7 +19,9 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F, Prefetch
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -26,9 +29,11 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from accounts.ui import page_band
+from catalog.models import PlantSpecies
 from catalog.queries import visible_species
 
-from .models import CartItem
+from .forms import CheckoutForm
+from .models import CartItem, Order, OrderItem
 
 
 def _is_htmx(request):
@@ -121,7 +126,12 @@ def _finish(request, back, *, fragment="orders/_cart_response.html"):
 
     if fragment == "orders/_cart_response.html":
         lines, subtotal, plant_count = _cart_lines(request.user)
-        context = {"lines": lines, "subtotal": subtotal, "plant_count": plant_count}
+        context = {
+            "lines": lines,
+            "subtotal": subtotal,
+            "plant_count": plant_count,
+            "any_unavailable": any(line["unavailable"] for line in lines),
+        }
     else:
         context = {}
     response = render(request, fragment, context)
@@ -150,6 +160,7 @@ def cart_view(request):
         "lines": lines,
         "subtotal": subtotal,
         "plant_count": plant_count,
+        "any_unavailable": any(line["unavailable"] for line in lines),
         **page_band(
             request,
             "Your cart",
@@ -159,6 +170,149 @@ def cart_view(request):
         ),
     }
     return render(request, "orders/cart.html", context)
+
+
+@requires_customer
+def checkout(request):
+    """US-21: turn the cart into a Cash-on-Delivery order.
+
+    GET shows the delivery form prefilled from the user's profile. POST checks
+    every line again (stock can have moved since the cart was last open) and
+    creates the order in one transaction: item prices are snapshotted, the
+    listings' stock is decremented with F() expressions so two buyers racing
+    for the last plant cannot both win, and the cart is emptied.
+    """
+    lines, subtotal, plant_count = _cart_lines(request.user)
+
+    sellable = [line for line in lines if not line["unavailable"]]
+    if not sellable:
+        # An empty cart — or one whose every line has sold out or been
+        # withdrawn — has nothing to check out.
+        _notify(request, "error", "Your cart has nothing available to check out.")
+        return _finish(request, reverse("cart"))
+
+    initial = {
+        "delivery_name": request.user.full_name,
+        "phone": request.user.phone,
+    }
+    form = CheckoutForm(initial=initial)
+
+    if request.method == "POST":
+        form = CheckoutForm(request.POST)
+        if form.is_valid():
+            try:
+                order = _place_order(request.user, form)
+            except ValidationError as error:
+                # Something sold out between loading the page and placing the
+                # order; send the buyer back to the cart to see the new state.
+                _notify(request, "error", "; ".join(error.messages))
+                return _finish(request, reverse("cart"))
+            return redirect("order_summary", pk=order.pk)
+
+    context = {
+        "form": form,
+        "lines": lines,
+        "subtotal": subtotal,
+        "plant_count": plant_count,
+        "has_unavailable": len(sellable) < len(lines),
+        **page_band(
+            request,
+            "Checkout",
+            "Where should your plants go?",
+            ("Catalogue", reverse("catalogue")),
+            ("Cart", reverse("cart")),
+            ("Checkout", None),
+        ),
+    }
+    return render(request, "orders/checkout.html", context)
+
+
+def _place_order(user, form):
+    """Create the Order and its items in one transaction, or raise ValidationError.
+
+    The cart and every listing in it are read again here under row locks, so
+    stock, availability and prices all come from the database at this moment,
+    not from the page the buyer was looking at. Rows are locked in primary-key
+    order so two checkouts that share plants cannot deadlock. If any line can
+    no longer be sold, nothing is created and the cart is left as it was.
+    """
+    with transaction.atomic():
+        cart = list(CartItem.objects.select_for_update().filter(user=user).order_by("species_id"))
+        if not cart:
+            raise ValidationError("Your cart is empty.")
+
+        listings = {
+            species.pk: species
+            for species in PlantSpecies.objects.select_for_update()
+            .filter(pk__in=[item.species_id for item in cart])
+            .order_by("pk")
+        }
+
+        problems = []
+        for item in cart:
+            species = listings.get(item.species_id)
+            if species is None or species.is_invasive or not species.is_active:
+                name = species.common_name if species else "A plant"
+                problems.append(f"{name} is no longer available. Review your cart.")
+            elif species.stock_qty < item.quantity:
+                problems.append(
+                    f"Only {species.stock_qty} of the {species.common_name} are left in stock."
+                )
+        if problems:
+            raise ValidationError(problems)
+
+        lines = [(listings[item.species_id], item.quantity) for item in cart]
+        total = sum((species.price * quantity for species, quantity in lines), Decimal("0.00"))
+
+        order = Order.objects.create(
+            user=user,
+            grow_profile=None,
+            status=Order.Status.PENDING,
+            delivery_name=form.cleaned_data["delivery_name"],
+            delivery_address=form.cleaned_data["delivery_address"],
+            city=form.cleaned_data["city"],
+            phone=form.cleaned_data["phone"],
+            payment_method=Order.PaymentMethod.COD,
+            total_amount=total,
+        )
+        for species, quantity in lines:
+            OrderItem.objects.create(
+                order=order,
+                species=species,
+                quantity=quantity,
+                unit_price=species.price,
+            )
+            # F() so the decrement happens in the database, not on a stale
+            # Python copy of stock_qty.
+            PlantSpecies.objects.filter(pk=species.pk).update(stock_qty=F("stock_qty") - quantity)
+
+        CartItem.objects.filter(pk__in=[item.pk for item in cart]).delete()
+        return order
+
+
+@requires_customer
+def order_summary(request, pk):
+    """US-21: the confirmation page for one order — owner eyes only."""
+    order = get_object_or_404(
+        Order.objects.filter(user=request.user).prefetch_related(
+            Prefetch("items", queryset=OrderItem.objects.select_related("species", "species__seller"))
+        ),
+        pk=pk,
+    )
+    context = {
+        "order": order,
+        "items": order.items.all(),
+        "plant_count": sum(item.quantity for item in order.items.all()),
+        **page_band(
+            request,
+            f"Order #{order.pk}",
+            "Thank you — your plants are on their way.",
+            ("Catalogue", reverse("catalogue")),
+            ("Cart", reverse("cart")),
+            (f"Order #{order.pk}", None),
+        ),
+    }
+    return render(request, "orders/order_summary.html", context)
 
 
 @requires_customer

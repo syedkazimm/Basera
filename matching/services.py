@@ -217,6 +217,7 @@ def other_regions(profile):
     return list(
         Region.objects.exclude(pk=profile.region_id)
         .annotate(n=Count("species_regions", filter=Q(species_regions__species__is_active=True,
+                                                      species_regions__species__is_removed=False,
                                                       species_regions__species__is_invasive=False)))
         .filter(n__gt=0)
         .order_by("-n", "name")

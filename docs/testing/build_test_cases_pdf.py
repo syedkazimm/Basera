@@ -82,7 +82,7 @@ SECT = [
     ]),
     ("A5. Plant database rules (catalog/tests.py)", [
         ("C-01", "Stock never below zero", "Reducing stock below 0 is rejected; reaching exactly 0 is allowed", "catalog.tests.CatalogConstraintTests.test_stock_never_below_zero"),
-        ("C-02", "Negative price", "Rejected", "catalog.tests.CatalogConstraintTests.test_price_not_negative"),
+        ("C-02", "Price of 0 or less", "Rejected (must be more than Rs 0)", "catalog.tests.CatalogConstraintTests.test_price_not_negative"),
         ("C-03", "Invalid growing setting", "Only indoor / outdoor / both allowed", "catalog.tests.CatalogConstraintTests.test_setting_must_be_valid"),
         ("C-04", "Duplicate region name", "Rejected", "catalog.tests.CatalogConstraintTests.test_region_name_unique"),
         ("C-05", "Same species linked to the same region twice", "Rejected", "catalog.tests.CatalogConstraintTests.test_species_region_pair_unique"),
@@ -319,6 +319,58 @@ NEW_SECT += [
     ]),
 ]
 
+PR = "accounts.test_profile.ProfileTests."
+NEW_SECT += [
+    ("A21. My profile - US-05 (accounts/test_profile.py)", [
+        ("PR-01", "Open My Profile while logged out", "Redirected to login, then back to the profile", PR + "test_requires_login"),
+        ("PR-02", "Open My Profile", "Shows name, email, phone, address, city and account type", PR + "test_shows_current_details"),
+        ("PR-03", "Email and role", "Shown read-only; no field submits them", PR + "test_email_and_role_are_read_only"),
+        ("PR-04", "Save valid changes", "Saved, tidied and shown at once with a success message", PR + "test_valid_changes_save_and_show_immediately"),
+        ("PR-05", "Clear the optional details", "Phone, address and city saved empty", PR + "test_optional_details_can_be_cleared"),
+        ("PR-06", "Forged request changing email, role or flags", "Ignored", PR + "test_forged_email_and_role_are_ignored"),
+        ("PR-07", "Session and password after saving", "Still logged in; password unchanged", PR + "test_saving_keeps_the_user_logged_in_with_the_same_password"),
+        ("PR-08", "Blank full name", "Error shown, typed values kept, nothing saved", PR + "test_blank_name_is_rejected_and_nothing_is_saved"),
+        ("PR-09", "Phone that is not a Pakistani mobile number", "Rejected with an example of the format", PR + "test_phone_must_be_a_pakistani_number"),
+        ("PR-10", "Both phone formats, with spaces", "Accepted and stored without spaces", PR + "test_both_phone_formats_are_accepted"),
+        ("PR-11", "Over-long address or city", "Rejected with the limit", PR + "test_too_long_address_and_city_are_rejected"),
+        ("PR-12", "Forged id of another account", "Only your own account changes", PR + "test_editing_never_touches_another_account"),
+        ("PR-13", "Customer links and header account icon", "Change password, grow profiles and orders; icon opens the profile", PR + "test_customer_links_and_header_icon"),
+        ("PR-14", "Seller opens My Profile", "No customer-only links; name in the header opens the profile", PR + "test_seller_can_open_profile_without_customer_links"),
+        ("PR-15", "Save without the security (CSRF) token", "Refused (403)", PR + "test_post_without_csrf_token_is_refused"),
+        ("PR-16", "Code that does not know the new columns adds a user", "The database fills them in as empty", PR + "test_database_supplies_defaults_for_code_that_omits_the_new_columns"),
+    ]),
+]
+
+GE = "growprofiles.test_views.EditGrowProfileTests."
+NEW_SECT += [
+    ("A22. Edit a grow profile - US-07 (growprofiles/test_views.py)", [
+        ("GE-01", "Open Edit on a saved profile", "The form is filled in with the saved answers", GE + "test_the_form_opens_filled_in_with_the_saved_answers"),
+        ("GE-02", "Save valid changes", "The same profile is updated and a success message shown", GE + "test_saving_changes_the_same_profile"),
+        ("GE-03", "Save with an invalid answer", "Error shown, typed values kept, nothing changed", GE + "test_a_failed_save_changes_nothing_and_keeps_what_was_typed"),
+        ("GE-04", "Open or save another customer's profile", "404; nothing changes", GE + "test_another_customers_profile_answers_404_and_is_untouched"),
+        ("GE-05", "Forged request naming another owner", "Ignored; the owner stays the same", GE + "test_the_owner_cannot_be_changed_through_the_form"),
+        ("GE-06", "Logged-out visitor or seller edits", "Sent to log in or Home; nothing changes", GE + "test_logged_out_visitors_and_sellers_cannot_edit"),
+        ("GE-07", "Edit a profile used by an earlier order", "The order stays as it was", GE + "test_earlier_orders_stay_as_they_were"),
+        ("GE-08", "Edit buttons", "On My grow profiles and on the match results", GE + "test_the_list_and_the_match_results_link_to_the_edit_page"),
+    ]),
+]
+
+GD = "growprofiles.test_views.DeleteGrowProfileTests."
+NEW_SECT += [
+    ("A23. Delete a grow profile - US-07 (growprofiles/test_views.py)", [
+        ("GD-01", "My grow profiles", "Name, region, purpose and Find plants, Edit and Delete on each card", GD + "test_the_list_shows_name_region_purpose_and_all_three_buttons"),
+        ("GD-02", "Choose Delete", "A confirmation is shown; nothing deleted yet", GD + "test_asking_to_delete_shows_a_confirmation_page_and_deletes_nothing"),
+        ("GD-03", "Confirm the deletion", "Only that profile goes; success message", GD + "test_confirming_deletes_only_that_profile"),
+        ("GD-04", "Delete a profile used by an order", "The order stays, with the profile link cleared", GD + "test_orders_that_used_the_profile_stay_with_the_link_cleared"),
+        ("GD-05", "Delete the last profile in a region", "The region stays", GD + "test_the_region_stays_when_its_last_profile_goes"),
+        ("GD-06", "Delete with JavaScript on", "The question opens as a dialog", GD + "test_with_htmx_the_question_is_a_dialog"),
+        ("GD-07", "Confirm in the dialog", "The card goes without a reload, with a notice", GD + "test_with_htmx_confirming_returns_the_new_list_and_a_notice"),
+        ("GD-08", "Open or delete another customer's profile", "404; the profile survives", GD + "test_another_customers_profile_answers_404_and_survives"),
+        ("GD-09", "Logged-out visitor or seller deletes", "Sent to log in or Home; nothing deleted", GD + "test_logged_out_visitors_and_sellers_cannot_delete"),
+        ("GD-10", "Delete without the security (CSRF) token", "Refused (403)", GD + "test_deleting_needs_the_security_token"),
+    ]),
+]
+
 # --------------------------------------------------------------------------------------
 # Manual cases: (ID, test case, expected result, result)
 # Result words: Pass | Carried over (files unchanged since Shehroze's run) | Not re-run | Open
@@ -465,8 +517,8 @@ def build(out):
             f"Deployment readiness: {count('Pass', DEPLOY)} passed, {count('Open', DEPLOY)} open.", sub),
         Paragraph(f"Run on the dev branch (commit {commit}, branch {branch}) on {date.today():%d %B %Y}. "
                   "Sections A1 to A6 and tests M-01 to M-19 are Shehroze's original cases, re-run on dev. "
-                  "Sections A7 to A20, M-20 to M-47 and section C were added after the catalogue, cart, grow profile, "
-                  "matching and landing page work was merged, and production setup was added.", note),
+                  "Sections A7 to A21, M-20 to M-47 and section C were added after the catalogue, cart, grow profile, "
+                  "matching and landing page work was merged, and production setup was added. A21 covers My Profile (US-05) and A22 and A23 editing and deleting a grow profile (US-07).", note),
         Paragraph("Result words: Pass = performed and passed. Carried over = the files are unchanged since Shehroze's "
                   "passing run (checked with git diff). Not re-run = could not be repeated in this run (reason given). "
                   "Open = a known gap to close before release.", note),
