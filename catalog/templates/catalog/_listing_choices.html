@@ -1,0 +1,33 @@
+{% comment %}
+  One question on the listing form, as answer cards (bt-choice) or small pills
+  (bt-pill-choice). Needs: field (bound field), options (seller_views._options),
+  legend, kind ("card" | "pill"), type ("radio" | "checkbox"); optional icon (pills)
+  and cols (cards, default 3).
+{% endcomment %}
+<fieldset class="bt-field bt-choices{% if field.errors %} is-invalid{% endif %}"
+          {% if field.errors %}aria-invalid="true" aria-describedby="err-{{ field.name }}"{% endif %}>
+  <legend>{{ legend }}</legend>
+  {% if kind == "pill" %}
+  <div class="bt-pills">
+    {% for opt in options %}
+    <label class="bt-pill-choice" for="{{ opt.id }}">
+      <input type="{{ type }}" name="{{ field.html_name }}" id="{{ opt.id }}" value="{{ opt.value }}"{% if opt.checked %} checked{% endif %}>
+      {% include "catalog/_listing_icon.html" with name=icon size=18 %}
+      <span>{{ opt.label }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bt-choices__grid bt-choices__grid--{{ cols|default:3 }}">
+    {% for opt in options %}
+    <label class="bt-choice" for="{{ opt.id }}">
+      <input type="{{ type }}" name="{{ field.html_name }}" id="{{ opt.id }}" value="{{ opt.value }}"{% if opt.checked %} checked{% endif %}>
+      {% include "catalog/_listing_icon.html" with name=opt.icon size=26 %}
+      <span class="bt-choice__label">{{ opt.label }}</span>
+      <span class="bt-choice__hint">{{ opt.hint }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% for e in field.errors %}<p class="bt-error" id="err-{{ field.name }}">{{ e }}</p>{% endfor %}
+</fieldset>

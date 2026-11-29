@@ -39,7 +39,7 @@ def customer_context():
 
 def seller_context(user):
     now = timezone.now()
-    mine = PlantSpecies.objects.filter(seller=user)
+    mine = PlantSpecies.objects.not_removed().filter(seller=user)  # US-14: removed plants are gone
     active = mine.filter(is_active=True)
     lines = OrderItem.objects.filter(species__seller=user)
 
@@ -62,7 +62,8 @@ def seller_context(user):
         recent.append({
             "ref": f"#BS{order.pk}",
             "customer": order.delivery_name or order.user.full_name,
-            "plants": ", ".join(f"{i.species.common_name} × {i.quantity}" for i in mine_items),
+            # The name saved on the order line (US-14), not the listing's current name.
+            "plants": ", ".join(f"{i.species_name or i.species.common_name} × {i.quantity}" for i in mine_items),
             "total": pkr(sum(i.unit_price * i.quantity for i in mine_items)),
             "status": order.get_status_display(),
             "tone": {"PENDING": "warn", "CONFIRMED": "warn", "SHIPPED": "ok", "DELIVERED": "ok"}.get(order.status, "muted"),
@@ -120,7 +121,8 @@ def admin_context():
 
     sellers = User.objects.filter(role=User.Role.SELLER)
     region_rows = list(
-        Region.objects.annotate(n=Count("species_regions", filter=Q(species_regions__species__is_active=True)))
+        Region.objects.annotate(n=Count("species_regions", filter=Q(species_regions__species__is_active=True,
+                                                         species_regions__species__is_removed=False)))
         .order_by("-n", "name")
     )
     top = max([r.n for r in region_rows] + [1])
@@ -141,14 +143,14 @@ def admin_context():
         # real figures closest to the design's three "attention" tiles.
         "attention": [
             {"n": sellers.filter(is_active=False).count(), "label": "Sellers awaiting approval", "link": "Review growers"},
-            {"n": PlantSpecies.objects.filter(is_invasive=True, is_active=True).count(), "label": "Invasive listings to check", "link": "Review catalogue"},
-            {"n": PlantSpecies.objects.filter(is_active=False).count(), "label": "Hidden plant listings", "link": "Open listings"},
+            {"n": PlantSpecies.objects.not_removed().filter(is_invasive=True, is_active=True).count(), "label": "Invasive listings to check", "link": "Review catalogue"},
+            {"n": PlantSpecies.objects.not_removed().filter(is_active=False).count(), "label": "Hidden plant listings", "link": "Open listings"},
         ],
         "new_growers": sellers.annotate(plants=Count("listings")).order_by("-date_joined")[:3],
         "regions": region_rows,
-        "listing_count": PlantSpecies.objects.filter(is_active=True).count(),
+        "listing_count": PlantSpecies.objects.not_removed().filter(is_active=True).count(),
         "region_total": len(region_rows),
-        "new_plants_today": PlantSpecies.objects.filter(created_at__gte=today).count(),
+        "new_plants_today": PlantSpecies.objects.not_removed().filter(created_at__gte=today).count(),
         "delivered": Order.objects.filter(status=Order.Status.DELIVERED).count(),
         "new_homes_today": User.objects.filter(role=User.Role.CUSTOMER, date_joined__gte=today).count(),
     }

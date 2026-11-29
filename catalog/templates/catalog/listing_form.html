@@ -1,0 +1,144 @@
+{% extends "accounts/site_base.html" %}
+{% load static %}
+
+{% comment %}
+  US-13 Add a plant and US-14 Edit a plant (Figma "Add a plant" / "Edit plant (seller)").
+  `listing` is set when editing. Posts to itself; novalidate so the server shows
+  the styled errors. Context from catalog.seller_views._form_page.
+{% endcomment %}
+
+{% block title %}{% if listing %}Edit {{ listing.common_name }}{% else %}Add a plant{% endif %}{% endblock %}
+{% block header %}{% include "accounts/includes/role_header.html" with role_label="Seller" %}{% endblock %}
+
+{% block content %}
+<div class="bt-container bt-formpage">
+  <form class="bt-form" id="listing-form" method="post" enctype="multipart/form-data" novalidate
+        action="{% if listing %}{% url 'listing_edit' listing.pk %}{% else %}{% url 'listing_add' %}{% endif %}"
+        data-max-image-bytes="{{ max_image_bytes }}">
+    {% csrf_token %}
+
+    {# ---------- About the plant ---------- #}
+    <h2>About the plant</h2>
+    <p class="bt-muted">{% if listing %}Last updated {{ listing.updated_at|date:"j M Y" }}.{% else %}Tell buyers what it is. Everything is required unless marked optional.{% endif %}</p>
+
+    {% if form.errors %}<p class="bt-notice bt-notice--error" role="alert">Please fix the highlighted fields and try again.</p>{% endif %}
+
+    <div class="bt-listing-row">
+      <div class="bt-field{% if form.common_name.errors %} is-invalid{% endif %}">
+        <label for="id_common_name">Common name</label>
+        <input class="bt-input" type="text" name="common_name" id="id_common_name" maxlength="150" placeholder="e.g. Neem"
+               value="{{ form.common_name.value|default_if_none:'' }}" data-preview="name"
+               {% if form.common_name.errors %}aria-invalid="true" aria-describedby="err-common_name"{% endif %}>
+        {% for e in form.common_name.errors %}<p class="bt-error" id="err-common_name">{{ e }}</p>{% endfor %}
+      </div>
+      <div class="bt-field{% if form.scientific_name.errors %} is-invalid{% endif %}">
+        <label for="id_scientific_name">Scientific name</label>
+        <input class="bt-input" type="text" name="scientific_name" id="id_scientific_name" maxlength="200" placeholder="e.g. Azadirachta indica"
+               value="{{ form.scientific_name.value|default_if_none:'' }}" data-preview="scientific"
+               {% if form.scientific_name.errors %}aria-invalid="true" aria-describedby="err-scientific_name"{% endif %}>
+        {% for e in form.scientific_name.errors %}<p class="bt-error" id="err-scientific_name">{{ e }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="bt-field{% if form.description.errors %} is-invalid{% endif %}">
+      <label for="id_description">Description</label>
+      <textarea class="bt-input bt-textarea" name="description" id="id_description" rows="3" placeholder="Describe the plant and how it grows"
+                {% if form.description.errors %}aria-invalid="true" aria-describedby="err-description"{% endif %}>{{ form.description.value|default_if_none:'' }}</textarea>
+      {% for e in form.description.errors %}<p class="bt-error" id="err-description">{{ e }}</p>{% endfor %}
+    </div>
+
+    <div class="bt-field{% if form.image.errors %} is-invalid{% endif %}">
+      <span class="bt-field__label" id="photo-label">Photo (optional)</span>
+      <label class="bt-drop" for="id_image" data-drop>
+        <input class="bt-drop__input" type="file" name="image" id="id_image" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+               aria-labelledby="photo-label" aria-describedby="photo-hint{% if form.image.errors %} err-image{% endif %}"
+               {% if form.image.errors %}aria-invalid="true"{% endif %}>
+        {% if current_photo and not rejected_file %}
+          <img class="bt-drop__thumb" src="{{ current_photo.url }}" alt="" data-drop-thumb>
+          <span class="bt-drop__title" data-drop-title>{{ current_photo.name }} · {{ current_photo.size|filesizeformat }}</span>
+          <span class="bt-drop__hint" id="photo-hint" data-drop-hint>Drag a new photo here to replace it. JPG or PNG, under 2 MB.</span>
+        {% else %}
+          {% include "catalog/_listing_icon.html" with name="upload" size=20 %}
+          <span class="bt-drop__title" data-drop-title>{% if rejected_file %}Choose a different file{% else %}Drag a photo here or choose a file{% endif %}</span>
+          <span class="bt-drop__hint" id="photo-hint" data-drop-hint>{% if rejected_file %}{{ rejected_file.name }}, {{ rejected_file.size|filesizeformat }} was not added{% else %}JPG or PNG, under 2 MB. Without a photo, buyers see a leaf placeholder.{% endif %}</span>
+        {% endif %}
+      </label>
+      <p class="bt-error" id="err-image" data-drop-error{% if not form.image.errors %} hidden{% endif %}>{{ form.image.errors.0|default:"Please use a JPG or PNG under 2 MB." }}</p>
+    </div>
+
+    {# ---------- Where it thrives ---------- #}
+    <h2 class="bt-form__section">Where it thrives</h2>
+    <p class="bt-muted">These answers decide which grow profiles it matches.</p>
+
+    {% include "catalog/_listing_choices.html" with field=form.regions options=groups.regions legend="Native regions (choose one or more)" kind="pill" type="checkbox" icon="pin" %}
+    {% include "catalog/_listing_choices.html" with field=form.light_need options=groups.light_need legend="Light" kind="card" type="radio" %}
+    {% include "catalog/_listing_choices.html" with field=form.water_need options=groups.water_need legend="Water" kind="card" type="radio" %}
+    {% include "catalog/_listing_choices.html" with field=form.soils options=groups.soils legend="Soil (choose one or more)" kind="card" type="checkbox" cols=4 %}
+    {% include "catalog/_listing_choices.html" with field=form.setting options=groups.setting legend="Setting" kind="card" type="radio" %}
+    {% include "catalog/_listing_choices.html" with field=form.ecological_roles options=groups.ecological_roles legend="Ecological role (choose one or more)" kind="pill" type="checkbox" icon="target" %}
+
+    {# ---------- Price and stock ---------- #}
+    <h2 class="bt-form__section">Price and stock</h2>
+    <p class="bt-muted">You can change these any time.</p>
+
+    <div class="bt-listing-row">
+      <div class="bt-field{% if form.price.errors %} is-invalid{% endif %}">
+        <label for="id_price">Price (Rs)</label>
+        <input class="bt-input" type="number" name="price" id="id_price" min="0.01" step="0.01" inputmode="decimal" placeholder="e.g. 450"
+               value="{{ form.price.value|default_if_none:'' }}" data-preview="price"
+               aria-describedby="{% if form.price.errors %}err-price{% else %}hint-price{% endif %}"
+               {% if form.price.errors %}aria-invalid="true"{% endif %}>
+        {% for e in form.price.errors %}<p class="bt-error" id="err-price">{{ e }}</p>{% empty %}<p class="bt-field__hint" id="hint-price">Must be more than Rs 0.</p>{% endfor %}
+      </div>
+      <div class="bt-field{% if form.stock_qty.errors %} is-invalid{% endif %}">
+        <label for="id_stock_qty">Stock</label>
+        <input class="bt-input" type="number" name="stock_qty" id="id_stock_qty" min="0" step="1" inputmode="numeric" placeholder="e.g. 24"
+               value="{{ form.stock_qty.value|default_if_none:'' }}" data-preview="stock"
+               aria-describedby="{% if form.stock_qty.errors %}err-stock_qty{% else %}hint-stock{% endif %}"
+               {% if form.stock_qty.errors %}aria-invalid="true"{% endif %}>
+        {% for e in form.stock_qty.errors %}<p class="bt-error" id="err-stock_qty">{{ e }}</p>{% empty %}<p class="bt-field__hint" id="hint-stock">Enter 0 if it is out of stock.</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="bt-actions">
+      {% if listing %}
+        <button class="bt-btn" type="submit">Save changes</button>
+        <a class="bt-btn bt-btn--outline" href="{% url 'species_detail' listing.pk %}">Cancel</a>
+      {% else %}
+        <button class="bt-btn" type="submit">Publish listing</button>
+        <a class="bt-btn bt-btn--outline" href="{% url 'home' %}">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <aside class="bt-aside">
+    <section class="bt-howmatch">
+      <h3>Listing preview</h3>
+      <p>How buyers will see it in the catalogue.</p>
+      <article class="bt-card bt-preview" aria-live="polite">
+        <div class="bt-card__photo" data-preview-media>
+          {% if current_photo %}<img src="{{ current_photo.url }}" alt="Current photo">{% else %}<img src="{% static 'catalog/img/placeholder.svg' %}" alt="">{% endif %}
+        </div>
+        <div class="bt-card__body">
+          <h4 class="bt-card__name" data-preview-out="name" data-empty="Plant name">{{ form.common_name.value|default:"Plant name" }}</h4>
+          <p class="bt-card__sci" data-preview-out="scientific" data-empty="Scientific name">{{ form.scientific_name.value|default:"Scientific name" }}</p>
+          <p class="bt-card__price">Rs <span data-preview-out="price" data-empty="0">{{ form.price.value|default:"0" }}</span></p>
+          <p class="bt-preview__stock" data-preview-out="stock">Add stock</p>
+        </div>
+      </article>
+    </section>
+
+    <p class="bt-privacy">{% include "catalog/_listing_icon.html" with name="info" size=20 %}<span>{% if form.errors %}Nothing is {% if listing %}saved{% else %}published{% endif %} until every highlighted field is fixed.{% elif listing %}Past orders keep the name and price buyers paid, even after you edit.{% else %}Once published, your plant appears in the catalogue straight away.{% endif %}</span></p>
+
+    {% if listing %}
+      <section class="bt-howmatch bt-remove-box" aria-labelledby="remove-title">
+        <h3 id="remove-title">Remove this plant</h3>
+        <p>It disappears from the catalogue and matches. Past orders are not affected.</p>
+        <a class="bt-btn bt-btn--danger-outline" href="{% url 'listing_remove' listing.pk %}">Remove listing</a>
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'catalog/js/listing-form.js' %}"></script>{% endblock %}
