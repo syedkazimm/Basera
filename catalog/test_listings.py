@@ -401,7 +401,7 @@ class EditRemoveListingTests(ListingTestCase):
     def test_remove_is_a_soft_delete_hidden_everywhere(self):
         self.client.force_login(self.seller)
         response = self.client.post(self.remove_url)
-        self.assertRedirects(response, reverse("home"))
+        self.assertRedirects(response, reverse("seller_listings"))  # back to My plants (US-16)
 
         self.listing.refresh_from_db()
         self.assertTrue(PlantSpecies.objects.filter(pk=self.listing.pk).exists())  # row kept

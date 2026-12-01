@@ -2,6 +2,7 @@
 
 US-13 Create a species listing: Add a plant.
 US-14 Edit or remove a listing: Edit a plant, Remove a plant (with confirmation).
+US-16 My listings dashboard: My plants, with search and an Active / Inactive filter.
 """
 
 import os
@@ -17,6 +18,7 @@ from accounts.ui import page_band
 
 from .forms import MAX_IMAGE_BYTES, ListingForm
 from .models import SOIL_CHOICES, PlantSpecies
+from .queries import search_species
 
 # Short hints and icons on the choice cards (wireframe "Add a plant").
 CARD_DETAILS = {
@@ -154,9 +156,52 @@ def remove_listing(request, pk):
     if request.method == "POST":
         listing.remove()
         messages.success(request, f"{listing.common_name} was removed. Past orders still show it.")
-        return redirect("home")
+        return redirect("seller_listings")
     return render(request, "catalog/remove_listing.html", {
         "listing": listing,
         **page_band(request, f"Remove {listing.common_name}", "Buyers will no longer see it.",
                     (listing.common_name, reverse("species_detail", args=[listing.pk])), ("Remove", None)),
     })
+
+
+# US-16: the filter pills on My plants. Inactive means the seller has paused
+# it (For sale off); removed plants are never listed.
+STATUS_FILTERS = {
+    "all": ("All", {}),
+    "active": ("Active", {"is_active": True}),
+    "inactive": ("Inactive", {"is_active": False}),
+}
+
+
+@login_required
+def my_listings(request):
+    """US-16: only the seller's own plants, with price, stock and status.
+
+    Search by name (case-insensitive, common or scientific) and filter
+    All / Active / Inactive. Typing in the search box swaps in just the
+    results with HTMX; without JavaScript the form still works.
+    """
+    _seller_required(request)
+    term = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "all")
+    if status not in STATUS_FILTERS:
+        status = "all"
+
+    mine = PlantSpecies.objects.not_removed().filter(seller=request.user)
+    matching = search_species(mine, term)
+    filters = [
+        {"key": key, "label": label, "count": matching.filter(**lookup).count(), "current": key == status}
+        for key, (label, lookup) in STATUS_FILTERS.items()
+    ]
+    listings = matching.filter(**STATUS_FILTERS[status][1]).order_by("common_name")
+
+    context = {
+        "listings": listings,
+        "term": term,
+        "status": status,
+        "filters": filters,
+        "total": mine.count(),
+        **page_band(request, "My plants", "Everything you sell, in one place.", ("My plants", None)),
+    }
+    template = "catalog/_my_listings_results.html" if request.headers.get("HX-Request") else "catalog/my_listings.html"
+    return render(request, template, context)

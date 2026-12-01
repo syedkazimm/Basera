@@ -1,0 +1,15 @@
+{% comment %}
+  All / Active / Inactive pills with counts (US-16). Lives inside the search form so
+  the chosen filter is sent with every search; HTMX replaces it out of band so the
+  counts follow the search term.
+{% endcomment %}
+<div class="bt-listing-filters" id="listing-filters"{% if not initial %} hx-swap-oob="true"{% endif %} role="group" aria-label="Show">
+  <input type="hidden" name="status" value="{{ status }}">
+  {% for f in filters %}
+    <a class="bt-listing-filter{% if f.current %} is-current{% endif %}"
+       href="{% url 'seller_listings' %}?status={{ f.key }}{% if term %}&amp;q={{ term|urlencode }}{% endif %}"
+       hx-get="{% url 'seller_listings' %}?status={{ f.key }}{% if term %}&amp;q={{ term|urlencode }}{% endif %}"
+       hx-target="#listing-results" hx-push-url="true"
+       {% if f.current %}aria-current="true"{% endif %}>{{ f.label }} · {{ f.count }}</a>
+  {% endfor %}
+</div>
