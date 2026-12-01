@@ -31,6 +31,7 @@ from django.views.decorators.http import require_POST
 from accounts.ui import page_band
 from catalog.models import PlantSpecies
 from catalog.queries import visible_species
+from notifications.low_stock import check_low_stock
 
 from .forms import CheckoutForm
 from .models import CartItem, Order, OrderItem
@@ -202,6 +203,8 @@ def checkout(request):
         if form.is_valid():
             try:
                 order = _place_order(request.user, form, sellable)
+                # Low stock alerts for the sellers whose stock just went down.
+                check_low_stock([line["species"].pk for line in sellable], request=request)
             except ValidationError as error:
                 # Something sold out between loading the page and placing the
                 # order; send the buyer back to the cart to see the new state.

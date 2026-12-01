@@ -72,7 +72,7 @@ class MyListingsTests(TestCase):
         response = self.client.get(self.url)
         self.assertEqual(self.names(response), ["Amaltas", "Kachnar", "Neem"])
         self.assertContains(response, "Rs 450")
-        self.assertContains(response, 'data-label="Stock">24<')
+        self.assertContains(response, 'aria-label="Stock of Neem">24<')
         self.assertContains(response, ">Active<")
         self.assertContains(response, ">Out of stock<")
         self.assertContains(response, ">Inactive<")

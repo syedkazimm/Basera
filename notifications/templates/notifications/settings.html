@@ -1,0 +1,71 @@
+{% extends "accounts/site_base.html" %}
+
+{% comment %}
+  Low stock alert settings (Figma "Notification settings"). Context from
+  notifications.views.notification_settings.
+{% endcomment %}
+
+{% block title %}Notifications{% endblock %}
+{% block header %}{% include "accounts/includes/role_header.html" with role_label="Seller" %}{% endblock %}
+
+{% block content %}
+<div class="bt-container bt-formpage">
+  <form class="bt-form" method="post" novalidate>
+    {% csrf_token %}
+    <h2>Low stock alerts</h2>
+    <p class="bt-muted">Get told when a plant’s stock drops below your low-stock level.</p>
+
+    {% if form.errors %}<p class="bt-notice bt-notice--error" role="alert">Please fix the highlighted fields and try again.</p>{% endif %}
+
+    <label class="bt-switch-row" for="id_low_stock_enabled">
+      <span>
+        <strong>Low stock alerts</strong>
+        <span class="bt-switch-row__hint">On for all your plants. Each plant alerts on its own.</span>
+      </span>
+      <input class="bt-switch" type="checkbox" role="switch" name="low_stock_enabled" id="id_low_stock_enabled"{% if form.low_stock_enabled.value %} checked{% endif %}>
+    </label>
+
+    <fieldset class="bt-field bt-choices{% if form.in_app.errors %} is-invalid{% endif %}"
+              {% if form.in_app.errors %}aria-invalid="true" aria-describedby="err-channels"{% endif %}>
+      <legend>Send alerts by (choose one or both)</legend>
+      <div class="bt-choices__grid bt-choices__grid--2">
+        <label class="bt-choice" for="id_by_email">
+          <input type="checkbox" name="by_email" id="id_by_email"{% if form.by_email.value %} checked{% endif %}>
+          <svg class="bt-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          <span class="bt-choice__label">Email</span>
+          <span class="bt-choice__hint">To {{ user.email }}</span>
+        </label>
+        <label class="bt-choice" for="id_in_app">
+          <input type="checkbox" name="in_app" id="id_in_app"{% if form.in_app.value %} checked{% endif %}>
+          <svg class="bt-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="bt-choice__label">In-app</span>
+          <span class="bt-choice__hint">The bell at the top of Basera</span>
+        </label>
+      </div>
+      {% for e in form.in_app.errors %}<p class="bt-error" id="err-channels">{{ e }}</p>{% endfor %}
+    </fieldset>
+
+    <div class="bt-field{% if form.low_stock_threshold.errors %} is-invalid{% endif %}">
+      <label for="id_low_stock_threshold">Alert me when stock drops below</label>
+      <input class="bt-input" type="number" name="low_stock_threshold" id="id_low_stock_threshold" min="1" max="50" step="1" inputmode="numeric"
+             value="{{ form.low_stock_threshold.value|default_if_none:'' }}"
+             aria-describedby="{% if form.low_stock_threshold.errors %}err-threshold{% else %}hint-threshold{% endif %}"
+             {% if form.low_stock_threshold.errors %}aria-invalid="true"{% endif %}>
+      {% for e in form.low_stock_threshold.errors %}<p class="bt-error" id="err-threshold">{{ e }}</p>{% empty %}<p class="bt-field__hint" id="hint-threshold">A whole number from 1 to 50. Default is 5.</p>{% endfor %}
+    </div>
+
+    <div class="bt-actions">
+      <button class="bt-btn" type="submit">Save settings</button>
+      <a class="bt-btn bt-btn--outline" href="{% url 'seller_listings' %}">Cancel</a>
+    </div>
+  </form>
+
+  <aside class="bt-aside">
+    <section class="bt-howmatch">
+      <h3>How alerts work</h3>
+      <p>One alert when a plant drops below your level. No repeats while it stays low. Restock to the level or above and alerts start again.</p>
+    </section>
+    <p class="bt-privacy"><svg class="bt-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Turning alerts off stops both emails and bell notifications.</span></p>
+  </aside>
+</div>
+{% endblock %}
