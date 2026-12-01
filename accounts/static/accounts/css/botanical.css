@@ -1030,3 +1030,95 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
   .bt-listings__actions { text-align: left; }
   .bt-listings__actions a { margin: 0 18px 0 0; }
 }
+
+/* ---------- Stock and For sale on My plants (US-15) ---------- */
+
+.bt-stepper { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px; border-radius: 10px; background: var(--bt-sand); }
+.bt-stepper button {
+  width: 44px; height: 44px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 10px; background: transparent; color: var(--bt-forest);
+  font: inherit; font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+.bt-stepper button:hover:not(:disabled) { background: var(--bt-sage-tint); }
+.bt-stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
+.bt-stepper__value { min-width: 32px; text-align: center; font-weight: 700; color: var(--bt-forest); }
+.bt-status--low { background: var(--bt-coral-tint); color: var(--bt-forest); }
+
+.bt-toggle {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0;
+  border: 0; background: none; color: var(--bt-forest); font: inherit; cursor: pointer;
+}
+.bt-toggle__track {
+  position: relative; width: 44px; height: 26px; border-radius: 99px;
+  background: var(--bt-line); transition: background-color 150ms ease-out;
+}
+.bt-toggle__track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 150ms ease-out;
+}
+.bt-toggle[aria-checked="true"] .bt-toggle__track { background: var(--bt-forest); }
+.bt-toggle[aria-checked="true"] .bt-toggle__track::after { transform: translateX(18px); }
+.bt-toggle:disabled { opacity: 0.6; cursor: wait; }
+
+.bt-lowstock { margin-bottom: 20px; }
+.bt-lowstock a { font-weight: 700; margin-left: 4px; }
+.bt-listings__info { margin: 24px 0 0; }
+
+/* ---------- Low stock alerts: the bell (seller header) and the settings page ---------- */
+
+.bt-bell { position: relative; }
+.bt-bell__button {
+  position: relative; display: grid; place-items: center; width: 44px; height: 44px;
+  list-style: none; cursor: pointer; color: var(--bt-forest); border-radius: 50%;
+}
+.bt-bell__button::-webkit-details-marker { display: none; }
+.bt-bell__button:hover { background: var(--bt-sage-tint); }
+.bt-bell__count {
+  position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 99px; background: var(--bt-coral); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+.bt-bell__panel {
+  position: absolute; right: -8px; top: calc(100% + 8px); z-index: 30; width: min(370px, calc(100vw - 32px));
+  padding: 18px 0 14px; border: 1px solid var(--bt-line); border-radius: var(--bt-radius);
+  background: var(--bt-card); box-shadow: 0 18px 40px -18px rgba(35, 57, 45, 0.45);
+}
+.bt-bell__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px 10px; }
+.bt-bell__head h2 { font-size: 20px; }
+.bt-bell__head form { margin: 0; }
+.bt-bell__head .bt-link-button { font-size: 14px; }
+.bt-bell__list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
+.bt-bell__item { display: grid; grid-template-columns: 8px 1fr; gap: 12px; padding: 12px 20px; }
+.bt-bell__item.is-unread { background: var(--bt-sand); }
+.bt-bell__dot { width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--bt-line); }
+.bt-bell__item.is-unread .bt-bell__dot { background: var(--bt-coral); }
+.bt-bell__item p { margin: 0; }
+.bt-bell__title { font-weight: 700; color: var(--bt-forest); }
+.bt-bell__text { font-size: 14px; }
+.bt-bell__link { display: inline-block; padding: 4px 0; font-size: 14px; font-weight: 700; color: var(--bt-forest); }
+.bt-bell__time { font-size: 12px; color: var(--bt-muted); }
+.bt-bell__empty { margin: 0; padding: 8px 20px 12px; font-size: 14px; color: var(--bt-muted); }
+.bt-bell__settings { display: inline-flex; align-items: center; min-height: 44px; margin: 4px 20px 0; font-size: 14px; font-weight: 700; color: var(--bt-forest); }
+
+.bt-switch-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px;
+  border: 1px solid var(--bt-line); border-radius: var(--bt-radius); background: var(--bt-card); cursor: pointer;
+}
+.bt-switch-row strong { display: block; color: var(--bt-forest); }
+.bt-switch-row__hint { display: block; font-size: 14px; color: var(--bt-muted); }
+.bt-switch {
+  appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0;
+  border-radius: 99px; background: var(--bt-line); cursor: pointer; transition: background-color 150ms ease-out;
+}
+.bt-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 150ms ease-out;
+}
+.bt-switch:checked { background: var(--bt-forest); }
+.bt-switch:checked::after { transform: translateX(18px); }
+
+@media (max-width: 700px) {
+  .bt-listings__table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bt-bell__panel { position: fixed; left: 16px; right: 16px; top: 72px; width: auto; }
+}

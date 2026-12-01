@@ -20,6 +20,7 @@
       {% endif %}
       <div class="bt-header__tools">
         {% if role_label != "Seller" %}<a class="bt-nav-link" href="{% url 'catalogue' %}">View website ↗</a>{% endif %}
+        {% if role_label == "Seller" %}{% include "notifications/_bell.html" %}{% endif %}
         <a class="bt-nav-link" href="{% url 'help' %}">Help</a>
         <form method="post" action="{% url 'logout' %}" class="bt-account-menu">
           {% csrf_token %}
