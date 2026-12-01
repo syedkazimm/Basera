@@ -49,7 +49,7 @@ class MyOrdersTests(TestCase):
         response = self.client.get(reverse("my_orders"))
         orders = list(response.context["orders"])
         self.assertEqual(orders, [newer, older])
-        self.assertContains(response, "Rs 1500")
+        self.assertContains(response, "Rs 1,500")
         self.assertContains(response, reverse("order_summary", args=[newer.pk]))
         self.assertNotContains(response, "Rs 300")
 
