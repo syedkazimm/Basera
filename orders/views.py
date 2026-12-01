@@ -21,7 +21,7 @@ from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F, Prefetch
+from django.db.models import F, Prefetch, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -295,6 +295,27 @@ def order_summary(request, pk):
         ),
     }
     return render(request, "orders/order_summary.html", context)
+
+
+@requires_customer
+def my_orders(request):
+    """US-23: the buyer's orders, newest first, with status, date and total."""
+    orders = (
+        Order.objects.filter(user=request.user)
+        .annotate(plant_count=Sum("items__quantity"))
+        .order_by("-placed_at", "-pk")
+    )
+    context = {
+        "orders": orders,
+        **page_band(
+            request,
+            "My orders",
+            "Everything you have ordered on Basera.",
+            ("Catalogue", reverse("catalogue")),
+            ("My orders", None),
+        ),
+    }
+    return render(request, "orders/my_orders.html", context)
 
 
 @requires_customer

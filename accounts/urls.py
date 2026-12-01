@@ -16,7 +16,11 @@ urlpatterns = [
     # Header links to pages that later stories build; replace these when they exist.
     path("about/", views.coming_soon, {"page_name": "About"}, name="about"),
     path("password/", views.coming_soon, {"page_name": "Change password"}, name="change_password"),
+<<<<<<< Updated upstream
     path("orders/", views.coming_soon, {"page_name": "My orders"}, name="my_orders"),
+=======
+    path("seller/listings/", views.coming_soon, {"page_name": "My Listings"}, name="seller_listings"),
+>>>>>>> Stashed changes
     path("seller/orders/", views.coming_soon, {"page_name": "Orders"}, name="seller_orders"),
     path("seller/earnings/", views.coming_soon, {"page_name": "Earnings"}, name="seller_earnings"),
     path("seller/guide/", views.coming_soon, {"page_name": "Packing guide"}, name="seller_guide"),
