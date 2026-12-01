@@ -17,7 +17,7 @@
     <form class="bt-actions" method="post" action="{% url 'listing_remove' listing.pk %}">
       {% csrf_token %}
       <button class="bt-btn bt-btn--danger" type="submit">Remove listing</button>
-      <a class="bt-btn bt-btn--outline" href="{% url 'listing_edit' listing.pk %}" autofocus>Keep it</a>
+      <a class="bt-btn bt-btn--outline" href="{% url 'seller_listings' %}" autofocus>Keep it</a>
     </form>
   </section>
 </div>

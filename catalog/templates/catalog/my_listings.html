@@ -1,0 +1,32 @@
+{% extends "accounts/site_base.html" %}
+
+{% comment %}
+  US-16 My listings dashboard (Figma "My plants dashboard (seller)").
+  Only the seller's own plants. Typing in the search box or choosing a filter
+  swaps in the results with HTMX; without JavaScript it is a normal GET form.
+  The stock +/- buttons and the For sale switch from the wireframe are US-15.
+  Context from catalog.seller_views.my_listings.
+{% endcomment %}
+
+{% block title %}My plants{% endblock %}
+{% block header %}{% include "accounts/includes/role_header.html" with role_label="Seller" %}{% endblock %}
+
+{% block content %}
+<div class="bt-container">
+  <div class="bt-listings-toolbar">
+    <form class="bt-listings-search" action="{% url 'seller_listings' %}" method="get" role="search">
+      <input class="bt-input bt-input--pill" type="search" name="q" value="{{ term }}"
+             placeholder="Search my plants by name" aria-label="Search my plants by name" autocomplete="off"
+             hx-get="{% url 'seller_listings' %}" hx-trigger="input changed delay:300ms, search"
+             hx-include="closest form" hx-target="#listing-results" hx-push-url="true">
+      {% include "catalog/_my_listings_filters.html" %}
+      <button class="bt-btn bt-btn--outline bt-listings-search__go" type="submit">Search</button>
+    </form>
+    <a class="bt-btn" href="{% url 'listing_add' %}">+ Add a plant</a>
+  </div>
+
+  <div id="listing-results">
+    {% include "catalog/_my_listings_results.html" with initial=True %}
+  </div>
+</div>
+{% endblock %}

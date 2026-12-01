@@ -42,8 +42,8 @@ the `basera_app` role is allowed to create the test database).
 | Show/Hide password script (reusable) | `accounts/static/accounts/js/password-toggle.js` |
 | Scroll parallax + button loading state | `accounts/static/accounts/js/basera.js` |
 | Background illustration | `accounts/static/accounts/img/background.jpg` |
-| Seller listing pages: Add a plant (US-13), Edit / Remove (US-14) | `catalog/seller_views.py`, `catalog/forms.py`, `catalog/templates/catalog/listing_form.html`, `remove_listing.html` |
-| Tests | `accounts/tests.py`, `accounts/test_views.py`, `catalog/tests.py`, `catalog/test_listings.py`, `orders/tests.py` |
+| Seller listing pages: My plants (US-16), Add a plant (US-13), Edit / Remove (US-14) | `catalog/seller_views.py`, `catalog/forms.py`, `catalog/templates/catalog/listing_form.html`, `remove_listing.html` |
+| Tests | `accounts/tests.py`, `accounts/test_views.py`, `catalog/tests.py`, `catalog/test_listings.py`, `catalog/test_my_listings.py`, `orders/tests.py` |
 
 **Every new page should `{% extends "accounts/base.html" %}`** so it gets the
 same fonts, background, header, footer and motion. Use the `basera-*` classes and
@@ -51,7 +51,8 @@ CSS variables in `basera.css`; don't hard-code colours or fonts in templates.
 
 URL names: `login` (/), `logout` (POST only), `signup`, `forgot_password`,
 `password_reset_confirm` (the emailed link), `home` (login required), `privacy`,
-`terms`, `help`, `listing_add` (/seller/plants/add/, sellers only),
+`terms`, `help`, `seller_listings` (/seller/listings/, the seller's My plants page with
+search and an Active / Inactive filter), `listing_add` (/seller/plants/add/, sellers only),
 `listing_edit` and `listing_remove` (/seller/plants/<id>/edit/ and /remove/, owner only;
 another seller gets 403). `home` is a placeholder (`accounts/templates/accounts/home.html`)
 until the real Home page is built; `privacy`, `terms` and `help` use

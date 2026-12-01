@@ -984,3 +984,49 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 @media (max-width: 700px) {
   .bt-listing-row { grid-template-columns: 1fr; }
 }
+
+/* ---------- My plants (US-16) ---------- */
+
+.bt-listings-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.bt-listings-search { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.bt-listings-search .bt-input--pill { width: min(100%, 408px); min-height: 46px; }
+.bt-listing-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.bt-listing-filter {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
+  border: 1px solid var(--bt-line); border-radius: 99px; background: var(--bt-card);
+  color: var(--bt-forest); font-weight: 700; text-decoration: none;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out;
+}
+.bt-listing-filter:hover { border-color: var(--bt-line-strong); }
+.bt-listing-filter.is-current { border: 2px solid var(--bt-forest); padding: 0 17px; background: var(--bt-sage-tint); }
+.bt-listings-search__go { min-height: 44px; }
+
+.bt-listings__title { font-size: 24px; }
+.bt-listings .bt-panel__head { padding: 20px 24px 14px; }
+.bt-listings .bt-panel__head p { margin: 0; }
+.bt-listings__table td { vertical-align: middle; padding-top: 12px; padding-bottom: 12px; }
+.bt-listings__plant { display: flex; align-items: center; gap: 14px; min-height: 44px; text-decoration: none; }
+.bt-listings__plant img { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: var(--bt-sage-tint); flex: none; }
+.bt-listings__plant strong { display: block; font-size: 16px; }
+.bt-listings__plant:hover strong { text-decoration: underline; }
+.bt-listings__sci { display: block; font-size: 13px; color: var(--bt-muted); }
+.bt-listings__actions { text-align: right; white-space: nowrap; }
+.bt-listings__actions a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 18px; font-weight: 700; color: var(--bt-forest); text-underline-offset: 3px; }
+.bt-listings__actions .bt-listings__remove { color: #a93a25; }
+.bt-status--out { background: var(--bt-coral-tint); color: #a93a25; }
+.bt-listings .bt-status { white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .bt-listings-search .bt-input--pill { width: 100%; }
+  .bt-listings-toolbar > .bt-btn { width: 100%; }
+  /* On a phone each plant is a small card: name on top, then price, stock and status, then the links. */
+  .bt-listings__table thead { display: none; }
+  .bt-listings__table, .bt-listings__table tbody { display: block; }
+  .bt-listings__table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; padding: 14px 20px; border-bottom: 1px solid var(--bt-line); }
+  .bt-listings__table tbody tr:last-child { border-bottom: 0; }
+  .bt-listings__table td { display: block; padding: 0; border: 0; }
+  .bt-listings__table td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bt-muted); }
+  .bt-listings__table .bt-listings__cell-plant, .bt-listings__table .bt-listings__actions { grid-column: 1 / -1; }
+  .bt-listings__actions { text-align: left; }
+  .bt-listings__actions a { margin: 0 18px 0 0; }
+}
