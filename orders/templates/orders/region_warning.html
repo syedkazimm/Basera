@@ -1,0 +1,14 @@
+{% extends "accounts/site_base.html" %}
+
+{% block title %}Choose your region{% endblock %}
+
+{% comment %}The region warning without JavaScript (the cart normally shows it as a dialog).{% endcomment %}
+
+{% block content %}
+<div class="bt-container">
+  <div class="bt-panel bt-confirm bt-confirm--page">
+    {% include "orders/_region_intro.html" %}
+    {% include "orders/_region_form.html" %}
+  </div>
+</div>
+{% endblock %}

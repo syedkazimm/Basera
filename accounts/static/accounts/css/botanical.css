@@ -780,6 +780,8 @@ h1, h2, h3 {
 .bt-confirm p { margin: 14px 0 0; line-height: 27px; }
 .bt-confirm__actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
 .bt-confirm__actions .bt-btn { min-height: 46px; min-width: 150px; font-size: 16px; }
+.bt-confirm__field { margin-top: 14px; }
+.bt-confirm__field .bt-input { min-height: 45px; }
 @media (max-width: 1200px) {
   .bt-profile { flex-wrap: wrap; }
   .bt-profile__actions { flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 150px)); }
@@ -973,13 +975,13 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 .bt-remove-box p { margin: 0; font-size: 15px; color: var(--bt-muted); }
 
 .bt-confirm-wrap { display: grid; place-items: center; padding-top: 8px; }
-.bt-confirm {
+.bt-confirm-wrap .bt-confirm {
   width: 100%; max-width: 460px; padding: 28px; display: grid; gap: 14px;
   border-radius: var(--bt-radius); background: var(--bt-card); box-shadow: 0 20px 50px -20px rgba(35, 57, 45, 0.45);
 }
-.bt-confirm h2 { font-size: 28px; }
-.bt-confirm p { margin: 0; line-height: 1.6; }
-.bt-confirm .bt-actions { margin-top: 6px; }
+.bt-confirm-wrap .bt-confirm h2 { font-size: 28px; }
+.bt-confirm-wrap .bt-confirm p { margin: 0; line-height: 1.6; }
+.bt-confirm-wrap .bt-confirm .bt-actions { margin-top: 6px; }
 
 @media (max-width: 700px) {
   .bt-listing-row { grid-template-columns: 1fr; }
