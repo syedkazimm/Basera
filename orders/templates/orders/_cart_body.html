@@ -76,7 +76,12 @@
       {% if any_unavailable %}
         <span class="bt-btn bt-btn--disabled" aria-disabled="true">Remove unavailable plants to check out</span>
       {% else %}
-        <a class="bt-btn" href="{% url 'checkout' %}">Checkout</a>
+        {% if request.user.region_id or request.session.region_warned %}
+          <a class="bt-btn" href="{% url 'checkout' %}">Checkout</a>
+        {% else %}
+          <a class="bt-btn" href="{% url 'checkout_region' %}"
+             hx-get="{% url 'checkout_region' %}" hx-target="#bt-dialog">Checkout</a>
+        {% endif %}
       {% endif %}
     </aside>
   </div>

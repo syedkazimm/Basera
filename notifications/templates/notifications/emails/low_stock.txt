@@ -1,0 +1,16 @@
+{% autoescape off %}Hi {{ seller.full_name|default:"there" }},
+
+Your stock of {{ listing.common_name }} dropped below your low-stock level. Restock soon so buyers can keep ordering it.
+
+Product: {{ listing.common_name }} ({{ listing.scientific_name }})
+Stock left: {{ listing.stock_qty }}
+Low-stock level: {{ level }}
+
+Restock {{ listing.common_name }}: {{ restock_link }}
+
+You get one alert each time a plant drops below {{ level }}. You won't get another for {{ listing.common_name }} until it is restocked to {{ level }} or more and drops again.
+
+Change notification settings: {{ settings_link }}
+
+Basera. Grow local.
+{% endautoescape %}

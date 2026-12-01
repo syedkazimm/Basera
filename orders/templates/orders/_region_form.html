@@ -1,0 +1,21 @@
+<form id="region-form" method="post" action="{% url 'checkout_region' %}" novalidate
+      hx-post="{% url 'checkout_region' %}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
+  {% csrf_token %}
+  <div class="bt-field bt-confirm__field">
+    <label class="bt-label" for="{{ form.region.id_for_label }}">{{ form.region.label }}</label>
+    <select class="bt-input{% if form.region.errors %} bt-input--invalid{% endif %}"
+            name="{{ form.region.html_name }}" id="{{ form.region.id_for_label }}" autofocus
+            {% if form.region.errors %}aria-invalid="true" aria-describedby="region-error"{% endif %}>
+      <option value="">{{ form.fields.region.empty_label }}</option>
+      {% for region in form.fields.region.queryset %}
+        <option value="{{ region.pk }}">{{ region.name }}</option>
+      {% endfor %}
+    </select>
+    {% if form.region.errors %}<p class="bt-error" id="region-error">{{ form.region.errors.0 }}</p>{% endif %}
+  </div>
+  <p>Your cart is kept as it is.</p>
+  <div class="bt-confirm__actions">
+    <button class="bt-btn" type="submit">Save region</button>
+    <a class="bt-btn bt-btn--outline" href="{% url 'checkout' %}">Continue without it</a>
+  </div>
+</form>

@@ -31,8 +31,9 @@ from django.views.decorators.http import require_POST
 from accounts.ui import page_band
 from catalog.models import PlantSpecies
 from catalog.queries import visible_species
+from notifications.low_stock import check_low_stock
 
-from .forms import CheckoutForm
+from .forms import CheckoutForm, RegionForm
 from .models import CartItem, Order, OrderItem
 
 
@@ -172,6 +173,57 @@ def cart_view(request):
     return render(request, "orders/cart.html", context)
 
 
+# Set once the region warning has been shown, so it is a single warning per log in.
+REGION_WARNED = "region_warned"
+
+
+def _go_to_checkout(request):
+    """Send the whole browser to checkout, from a link, a form or HTMX."""
+    if _is_htmx(request):
+        response = HttpResponse(status=204)
+        response["HX-Redirect"] = reverse("checkout")
+        return response
+    return redirect("checkout")
+
+
+@requires_customer
+def checkout_region(request):
+    """The one-time warning between the cart and checkout for a customer with no region.
+
+    It never blocks an order. GET shows it the first time and goes straight to
+    checkout afterwards, however it was dismissed. POST saves the chosen region.
+    With HTMX it is a dialog on the cart page; without JavaScript, its own page.
+    """
+    if request.method == "POST":
+        form = RegionForm(request.POST)
+        if form.is_valid():
+            request.user.region = form.cleaned_data["region"]
+            request.user.save(update_fields=["region"])
+            return _go_to_checkout(request)
+        template = "orders/_region_form.html" if _is_htmx(request) else "orders/region_warning.html"
+    else:
+        if (
+            request.user.region_id
+            or request.session.get(REGION_WARNED)
+            or not CartItem.objects.filter(user=request.user).exists()
+        ):
+            return _go_to_checkout(request)
+        request.session[REGION_WARNED] = True
+        form = RegionForm()
+        template = "orders/_region_dialog.html" if _is_htmx(request) else "orders/region_warning.html"
+
+    context = {"form": form}
+    if not _is_htmx(request):
+        context.update(page_band(
+            request,
+            "Checkout",
+            "One thing before you order.",
+            ("Cart", reverse("cart")),
+            ("Checkout", None),
+        ))
+    return render(request, template, context)
+
+
 @requires_customer
 def checkout(request):
     """US-21: turn the cart into a Cash-on-Delivery order.
@@ -202,6 +254,8 @@ def checkout(request):
         if form.is_valid():
             try:
                 order = _place_order(request.user, form, sellable)
+                # Low stock alerts for the sellers whose stock just went down.
+                check_low_stock([line["species"].pk for line in sellable], request=request)
             except ValidationError as error:
                 # Something sold out between loading the page and placing the
                 # order; send the buyer back to the cart to see the new state.

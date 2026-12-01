@@ -98,6 +98,9 @@ class PlantSpecies(models.Model):
     # matches, the seller's pages) but the row stays, so past orders that point
     # to it keep working. Removal can't be undone from the site.
     is_removed = models.BooleanField(default=False)
+    # Low stock alerts: True once the seller has been told this plant is low,
+    # so they are not told again until it is restocked (notifications/low_stock.py).
+    low_stock_alerted = models.BooleanField(default=False)
     removed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
