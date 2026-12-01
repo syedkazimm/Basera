@@ -5,6 +5,7 @@ Catalog: the ERD's Region, PlantSpecies (Listing) and SpeciesRegion entities
 
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -15,6 +16,14 @@ class Region(models.Model):
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            # US-17: "Punjab Plains" and "punjab plains" are the same region.
+            models.UniqueConstraint(
+                Lower("name"),
+                name="catalog_region_name_unique_ci",
+                violation_error_message="There is already a region with this name.",
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -147,9 +156,11 @@ class PlantSpecies(models.Model):
 class SpeciesRegion(models.Model):
     """Junction table: which regions a species is native to."""
 
-    # CASCADE on both sides: a link row has no meaning once either end is gone.
+    # CASCADE: a link row has no meaning once its plant is gone.
     species = models.ForeignKey(PlantSpecies, on_delete=models.CASCADE, related_name="species_regions")
-    region = models.ForeignKey(Region, on_delete=models.CASCADE, related_name="species_regions")
+    # PROTECT (US-17): a region that any plant is native to cannot be deleted,
+    # including a removed (soft-deleted) plant, whose row is kept.
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name="species_regions")
 
     class Meta:
         verbose_name = "species region"

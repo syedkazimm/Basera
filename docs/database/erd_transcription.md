@@ -134,8 +134,9 @@ Rule used everywhere: the ERD marks only `grow_profile_id` as nullable, so
 | (not in ERD) | is_superuser | boolean | required by `PermissionsMixin` |
 | (not in ERD) | tables `accounts_user_groups`, `accounts_user_user_permissions` | | required by `PermissionsMixin` (admin permissions) |
 
-**catalog_region**: name varchar(100) UNIQUE; description text (may be empty);
-climate_zone varchar(100) (may be empty).
+**catalog_region**: name varchar(100) UNIQUE, also unique in any letter case
+(index on `LOWER(name)`); description text (may be empty); climate_zone
+varchar(100) (may be empty).
 
 **catalog_plantspecies**
 | Column | Type | Constraints / default |
@@ -195,7 +196,8 @@ referenced row with raw SQL is rejected by PostgreSQL.
 |---|---|---|
 | GrowProfile.user | CASCADE | profiles are private to their user |
 | GrowProfile.region | PROTECT | Region is reference data; don't delete one that is in use |
-| SpeciesRegion.species / .region | CASCADE | a link row means nothing without both ends |
+| SpeciesRegion.species | CASCADE | a link row means nothing once its plant is gone |
+| SpeciesRegion.region | PROTECT | a region that plants are native to can't be deleted (US-17) |
 | User.region | PROTECT | a region a customer has saved can't be deleted |
 | PlantSpecies.seller | PROTECT | listings may be in orders; deactivate the seller (`is_active`) instead of deleting |
 | CartItem.user | CASCADE | cart belongs to the user |
