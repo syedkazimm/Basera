@@ -18,7 +18,7 @@ from PIL import Image
 
 from orders.models import CartItem, Order, OrderItem
 
-from .models import PlantSpecies, Region
+from .models import PlantSpecies, Region, StoredFile
 from .queries import visible_species
 
 User = get_user_model()
@@ -343,6 +343,29 @@ class EditRemoveListingTests(ListingTestCase):
         self.client.post(self.edit_url, self.edit_data(image=make_image("GIF", "neem.gif")))
         self.listing.refresh_from_db()
         self.assertEqual(self.listing.image.name, first_photo)
+
+    def test_a_replaced_photo_leaves_the_database(self):
+        self.client.force_login(self.seller)
+        self.client.post(self.edit_url, self.edit_data(image=make_image("JPEG", "neem.jpg")))
+        self.listing.refresh_from_db()
+        first = self.listing.image.name
+        self.assertEqual(self.client.get(self.listing.image.url).status_code, 200)
+
+        self.client.post(self.edit_url, self.edit_data(image=make_image("JPEG", "neem.jpg")))
+        self.listing.refresh_from_db()
+        self.assertNotEqual(self.listing.image.name, first)  # a new address, so no stale cache
+        self.assertEqual(list(StoredFile.objects.values_list("name", flat=True)), [self.listing.image.name])
+
+    def test_a_photo_another_plant_uses_is_not_deleted(self):
+        self.client.force_login(self.seller)
+        self.client.post(self.edit_url, self.edit_data(image=make_image("JPEG", "neem.jpg")))
+        self.listing.refresh_from_db()
+        shared = self.listing.image.name
+        PlantSpecies.objects.create(
+            seller=self.seller, common_name="Copy", scientific_name="Copy", price=1, image=shared,
+            light_need="Full sun", water_need="Low", suitable_soils="Loam", setting="BOTH")
+        self.client.post(self.edit_url, self.edit_data(image=make_image("JPEG", "other.jpg")))
+        self.assertTrue(StoredFile.objects.filter(name=shared).exists())
 
     def test_seller_field_cannot_be_changed(self):
         self.client.force_login(self.seller)

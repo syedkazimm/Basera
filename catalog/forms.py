@@ -1,6 +1,7 @@
 """Forms for sellers' plant listings (US-13 Create a species listing)."""
 
 import os
+import secrets
 from decimal import Decimal
 
 from django import forms
@@ -114,13 +115,23 @@ class ListingForm(forms.ModelForm):
         if (image.size >= MAX_IMAGE_BYTES or extension not in ALLOWED_IMAGE_EXTENSIONS
                 or fmt not in ALLOWED_IMAGE_FORMATS):
             raise forms.ValidationError(IMAGE_ERROR, code="invalid_image")
+        # A random ending, so a new upload never reuses an old photo's address
+        # (browsers cache photos for a week).
+        stem = os.path.splitext(os.path.basename(image.name))[0][:50]
+        image.name = f"{stem}_{secrets.token_hex(4)}{extension}"
         return image
 
     def save(self, commit=True):
         listing = super().save(commit=False)
+        old_photo = self.initial.get("image")  # the photo before this edit, if any
         listing.suitable_soils = ", ".join(self.cleaned_data["soils"])
         listing.ecological_role = ", ".join(self.cleaned_data["ecological_roles"])
         if commit:
             listing.save()
             listing.regions.set(self.cleaned_data["regions"])
+            # A replaced photo would only take up space in the database.
+            old_name = getattr(old_photo, "name", "")
+            if (old_name and old_name != listing.image.name
+                    and not PlantSpecies.objects.filter(image=old_name).exists()):
+                listing.image.storage.delete(old_name)
         return listing

@@ -67,7 +67,7 @@ def run_django(*args, **env):
     """Run manage.py in a fresh process with the given environment (settings load once per process)."""
     full = {**os.environ, "DATABASE_URL": "postgres://u:p@localhost:5432/unused"}
     for name in ("DEBUG", "SECRET_KEY", "ALLOWED_HOSTS", "RENDER", "RENDER_EXTERNAL_HOSTNAME", "EMAIL_ADDRESS",
-                 "EMAIL_APP_PASSWORD", "SECURE_SSL_REDIRECT", "SERVE_MEDIA"):
+                 "EMAIL_APP_PASSWORD", "SECURE_SSL_REDIRECT"):
         full[name] = ""
     full.update(env)
     return subprocess.run([sys.executable, "manage.py", *args], cwd=ROOT, env=full, capture_output=True, text=True)
@@ -182,26 +182,18 @@ class ProductionSeedTests(TestCase):
         self.seed(**env)
         self.assertEqual(before, (User.objects.count(), PlantSpecies.objects.count()))
 
-    def test_dp22_a_photo_file_that_disappeared_is_put_back(self):
-        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
-            call_command("seed_catalog", stdout=StringIO())
-            neem = PlantSpecies.objects.get(common_name="Neem")
-            path = Path(neem.image.path)
-            self.assertTrue(path.exists())
-            path.unlink()  # what a host does to its disk on restart
-            call_command("seed_catalog", stdout=StringIO())
-            self.assertTrue(Path(PlantSpecies.objects.get(common_name="Neem").image.path).exists())
+    def test_dp22_a_photo_that_disappeared_is_put_back(self):
+        call_command("seed_catalog", stdout=StringIO())
+        neem = PlantSpecies.objects.get(common_name="Neem")
+        self.assertTrue(neem.has_photo)
+        neem.image.storage.delete(neem.image.name)  # e.g. a photo lost with the old disk
+        self.assertFalse(neem.has_photo)
+        call_command("seed_catalog", stdout=StringIO())
+        self.assertTrue(PlantSpecies.objects.get(common_name="Neem").has_photo)
 
 
-@override_settings(SERVE_MEDIA=True)
-class MediaServingTests(SimpleTestCase):
-    def test_dp23_the_media_route_never_serves_files_outside_the_media_folder(self):
-        # The URL config is read at start-up, so this checks the route in a fresh process.
-        done = run_django("shell", "-c",
-                          "from django.test import Client\n"
-                          "c = Client(HTTP_HOST='localhost')\n"
-                          "a, b = c.get('/media/../manage.py'), c.get('/media/%2e%2e/manage.py')\n"
-                          "print(a.status_code, b.status_code, b'import os' in a.content + b.content)",
-                          DEBUG="True", SERVE_MEDIA="True")
-        # Refused (400 or 404), and the file's contents never came back.
-        self.assertRegex(done.stdout, r"\b(400|404) (400|404) False\b", done.stdout + done.stderr)
+class MediaServingTests(TestCase):
+    def test_dp23_the_media_route_never_serves_files_from_the_disk(self):
+        for path in ("/media/../manage.py", "/media/%2e%2e/manage.py", "/media/%00"):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)

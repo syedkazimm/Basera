@@ -36,11 +36,9 @@ class SeedDataTests(TestCase):
     def test_dq02_every_species_has_at_least_one_native_region(self):
         self.assertTrue(all(s.regions.exists() for s in self.species))
 
-    def test_dq03_every_species_has_a_photo_file(self):
-        import os
+    def test_dq03_every_species_has_a_stored_photo(self):
         for s in self.species:
-            self.assertTrue(s.image, s.common_name)
-            self.assertTrue(os.path.exists(os.path.join(self.media.name, s.image.name)), s.common_name)
+            self.assertTrue(s.has_photo, s.common_name)
 
     def test_dq04_every_species_has_complete_botanical_details(self):
         for s in self.species:

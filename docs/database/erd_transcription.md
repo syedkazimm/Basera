@@ -153,7 +153,7 @@ varchar(100) (may be empty).
 | is_invasive | boolean | default false |
 | price | numeric(10,2) | CHECK >= 0 |
 | stock_qty | integer | CHECK >= 0 (from `PositiveIntegerField`), default 0 |
-| image | varchar(100) | `ImageField`: path under `MEDIA_ROOT/species/`; may be empty |
+| image | varchar(100) | `ImageField`: name of a `catalog_storedfile` row, such as `species/neem.jpg`; may be empty |
 | is_active | boolean | default true |
 | created_at | timestamptz | set on insert |
 
@@ -275,9 +275,12 @@ Every FK column has an index (Django adds them automatically).
 - **D14. "Order contains 1..n OrderItem"** (mandatory many) cannot be expressed as a
   table constraint. The checkout code must create the order and its items in one
   transaction (as section 5 of the proposal says).
-- **D15. image** uses `ImageField` (needs Pillow, in `requirements.txt`) with files in
-  `MEDIA_ROOT/species/` (`MEDIA_ROOT = BASE_DIR / 'media'`), per the proposal's
-  "local Django media directory".
+- **D15. image** uses `ImageField` (needs Pillow, in `requirements.txt`). The files
+  are stored in the database, not in the proposal's "local Django media directory",
+  because the live host wipes its disk on every restart. `catalog.StoredFile`
+  (table `catalog_storedfile`: `name` unique, `content` bytea, `size`, `created_at`)
+  holds them, through the storage backend `catalog.storage.DatabaseStorage`. It is
+  not an ERD entity and has no foreign key: `PlantSpecies.image` holds the name.
 - **D16. Extra index choice.** Besides PK, UNIQUE and FK indexes, Django adds a
   `varchar_pattern_ops` index on the unique `email` and `region.name` columns (for
   `LIKE` lookups). No other indexes were added; add them when real queries need them.
