@@ -10,33 +10,33 @@
 
 {% block content %}
 <div class="bt-container">
-  <div class="bt-panel">
-    <p class="bt-eyebrow">Orders</p>
-    <h1 class="bt-section-title">My orders</h1>
-
+  <div class="bt-panel{% if orders %} bt-panel--flush{% endif %}">
     {% if orders %}
-      <table class="bt-table">
-        <thead>
-          <tr>
-            <th scope="col">Order</th>
-            <th scope="col">Date</th>
-            <th scope="col">Status</th>
-            <th scope="col">Plants</th>
-            <th scope="col">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for order in orders %}
+      <header class="bt-panel__head"><h2 class="bt-listings__title">Your orders</h2></header>
+      <div class="bt-table-wrap">
+        <table class="bt-orders bt-orders--history">
+          <thead>
             <tr>
-              <td><a href="{% url 'order_summary' order.pk %}">{{ order.number }}</a></td>
-              <td>{{ order.placed_at|date:"j M Y" }}</td>
-              <td>{{ order.get_status_display }}</td>
-              <td>{{ order.plant_count|default:0 }}</td>
-              <td>Rs {{ order.total_amount|floatformat:"0g" }}</td>
+              <th scope="col">Order</th>
+              <th scope="col">Date</th>
+              <th scope="col">Status</th>
+              <th scope="col">Plants</th>
+              <th scope="col">Total</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+              <tr>
+                <td><a href="{% url 'order_summary' order.pk %}">{{ order.number }}</a></td>
+                <td>{{ order.placed_at|date:"j M Y" }}</td>
+                <td><span class="bt-status{% if order.status == 'DELIVERED' %} bt-status--ok{% elif order.status == 'CANCELLED' %} bt-status--muted{% endif %}">{{ order.get_status_display }}</span></td>
+                <td>{{ order.plant_count|default:0 }}</td>
+                <td>Rs {{ order.total_amount|floatformat:"0g" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       <p class="bt-muted">You have not placed any orders yet.</p>
       <div class="bt-actions">

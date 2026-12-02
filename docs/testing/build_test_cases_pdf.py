@@ -130,7 +130,7 @@ NEW_SECT = [
     ("A9. Seed data - EN-02 (catalog/test_views.py, catalog/test_data_quality.py)", [
         ("E-01", "Run seed_catalog", "35 species, 5 regions, 4 invasive", DQ + "SeedDataTests.test_dq01_creates_35_species_in_5_regions_with_4_invasive"),
         ("E-02", "Native regions", "Every species has at least one native region", DQ + "SeedDataTests.test_dq02_every_species_has_at_least_one_native_region"),
-        ("E-03", "Photos", "Every species has a photo and the file exists", DQ + "SeedDataTests.test_dq03_every_species_has_a_photo_file"),
+        ("E-03", "Photos", "Every species has a stored photo", DQ + "SeedDataTests.test_dq03_every_species_has_a_stored_photo"),
         ("E-04", "Botanical details", "Light, water, soil, role and description filled; valid setting; price above 0", DQ + "SeedDataTests.test_dq04_every_species_has_complete_botanical_details"),
         ("E-05", "Names", "Common and scientific names are unique", DQ + "SeedDataTests.test_dq05_names_are_unique"),
         ("E-06", "Demo accounts", "Admin (superuser), seller and customer exist with usable passwords", DQ + "SeedDataTests.test_dq06_demo_accounts_have_the_right_roles_and_usable_passwords"),
@@ -174,7 +174,7 @@ NEW_SECT = [
         ("G-02", "Every field left empty", "An error under each field; nothing saved", GV + "CreateGrowProfileTests.test_every_missing_field_shows_its_own_error_and_saves_nothing"),
         ("G-03", "A save that fails", "What the customer typed and picked is kept", GV + "CreateGrowProfileTests.test_a_failed_save_keeps_what_the_user_typed"),
         ("G-04", "Answer outside the fixed choices", "Rejected", GV + "CreateGrowProfileTests.test_values_outside_the_fixed_choices_are_rejected"),
-        ("G-05", "Region list", "Comes from the Region table", GV + "CreateGrowProfileTests.test_region_choices_come_from_the_region_table"),
+        ("G-05", "City list", "Comes from the City table, each with its region", GV + "CreateGrowProfileTests.test_city_choices_come_from_the_city_table_with_their_region"),
         ("G-06", "Choose another user in a forged request", "Ignored; the profile is saved for the logged-in customer", GV + "CreateGrowProfileTests.test_the_user_cannot_be_chosen_through_the_form"),
         ("G-07", "How matching works panel", "Each weight drawn as a bar (30, 25, 20, 15, 10 points)", GV + "CreateGrowProfileTests.test_how_matching_works_draws_each_weight_as_a_bar"),
         ("G-08", "Answer buttons", "Cards with icons; purposes are small buttons", GV + "CreateGrowProfileTests.test_answers_are_cards_with_icons_and_purposes_are_pill_buttons"),
@@ -293,8 +293,8 @@ NEW_SECT += [
         ("DP-T19", "ADMIN_EMAIL and ADMIN_PASSWORD", "A real admin is created with the Admin role", DP + "ProductionSeedTests.test_dp19_a_real_admin_is_created_from_the_environment"),
         ("DP-T20", "Weak ADMIN_PASSWORD", "The seed stops and no admin is created", DP + "ProductionSeedTests.test_dp20_a_weak_admin_password_stops_the_seed"),
         ("DP-T21", "Seed run again", "Keeps the admin; nothing duplicated", DP + "ProductionSeedTests.test_dp21_running_it_again_keeps_the_admin_and_changes_nothing"),
-        ("DP-T22", "A photo file disappears (host restart)", "The next seed puts it back", DP + "ProductionSeedTests.test_dp22_a_photo_file_that_disappeared_is_put_back"),
-        ("DP-T23", "Media route and ../ paths", "Files outside the media folder are refused and never returned", DP + "MediaServingTests.test_dp23_the_media_route_never_serves_files_outside_the_media_folder"),
+        ("DP-T22", "A stored photo disappears", "The next seed puts it back", DP + "ProductionSeedTests.test_dp22_a_photo_that_disappeared_is_put_back"),
+        ("DP-T23", "Media route and ../ paths", "Only photos stored in the database are served; disk files give 404", DP + "MediaServingTests.test_dp23_the_media_route_never_serves_files_from_the_disk"),
     ]),
 ]
 
@@ -308,7 +308,7 @@ NEW_SECT += [
         ("PF-05", "Every site image", "None over 400 KB", PF + "ImageBudgetTests.test_pf05_no_image_in_the_static_folder_is_over_400kb"),
         ("PF-06", "Scripts from other websites", "Never block the page from drawing (defer or async)", PF + "NonBlockingScriptTests.test_pf06_scripts_from_other_websites_never_block_the_page"),
         ("PF-07", "Static files in production", "Hashed names (cached for a year) that never error if missing", PF + "CachingTests.test_pf07_production_uses_hashed_static_file_names_that_never_error_when_missing"),
-        ("PF-08", "Seeded plant photos in production", "Served with a week of caching by WhiteNoise", PF + "CachingTests.test_pf08_seeded_photos_are_served_with_a_week_of_caching"),
+        ("PF-08", "Plant photos", "Served from the database with a week of caching, signed in or not", PF + "PhotoCachingTests.test_pf08_plant_photos_are_cached_for_a_week_even_when_signed_in"),
         ("PF-09", "Server setup", "Two workers with four threads each, so several requests run at once", PF + "CachingTests.test_pf09_the_server_handles_several_requests_at_once"),
     ]),
 ]
@@ -458,7 +458,7 @@ DEPLOY = [
     ("DP-06", "HTTPS settings", "SSL redirect, secure session and CSRF cookies and HSTS (1 hour); Django's deploy check shows only two optional HSTS notes", "Pass"),
     ("DP-07", "Real email backend", "Set EMAIL_ADDRESS and EMAIL_APP_PASSWORD on the Render dashboard (secrets cannot be stored in the repository); without them reset links are only printed in the log", "Open"),
     ("DP-08", "Static files served in production", "gunicorn and WhiteNoise; collectstatic runs in build.sh; CSS, JS and images served in the production run", "Pass"),
-    ("DP-09", "Plant photos survive restarts", "The 35 seeded photos are restored on every deploy (tested by deleting a file); photos uploaded by sellers later need a persistent disk or cloud storage", "Pass"),
+    ("DP-09", "Plant photos survive restarts", "Seller uploads and the 35 seeded photos are stored in the database, not on the host's disk (automated storage tests; not yet checked on the live site)", "Pass"),
     ("DP-10", "Demo account passwords", "No demo logins on the live site; the admin comes from ADMIN_EMAIL and ADMIN_PASSWORD; the nursery owner account cannot be logged into", "Pass"),
     ("DP-11", "Live site created on Render", "Needs your Render account: New > Blueprint > this repository (steps in docs/deployment/README.md)", "Open"),
     ("DP-12", "Smoke test of the live address", "After the first deploy: home, catalogue with photos, sign up, grow profile, matches, admin login, a 404 page", "Open"),

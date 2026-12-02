@@ -6,12 +6,13 @@ from another website should stop the page from drawing.
 """
 
 import re
-import shutil
 import sys
 from pathlib import Path
 
-from django.conf import settings
-from django.test import SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.test import SimpleTestCase, TestCase
 
 from PIL import Image
 
@@ -60,6 +61,20 @@ class NonBlockingScriptTests(SimpleTestCase):
                     self.assertTrue("defer" in tag or "async" in tag, tag)
 
 
+class PhotoCachingTests(TestCase):
+    def test_pf08_plant_photos_are_cached_for_a_week_even_when_signed_in(self):
+        name = default_storage.save("species/x.jpg", ContentFile(b"\xff\xd8\xff\xe0" + b"0" * 64))
+        user = get_user_model().objects.create_user(email="p@example.com", password="Kite-Orchard-7391", full_name="P")
+        for signed_in in (False, True):
+            with self.subTest(signed_in=signed_in):
+                if signed_in:
+                    self.client.force_login(user)
+                response = self.client.get(default_storage.url(name))
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response["Content-Type"], "image/jpeg")
+                self.assertEqual(response["Cache-Control"], "public, max-age=604800")
+
+
 class CachingTests(SimpleTestCase):
     def test_pf07_production_uses_hashed_static_file_names_that_never_error_when_missing(self):
         done = run_django("shell", "-c",
@@ -68,33 +83,6 @@ class CachingTests(SimpleTestCase):
                           "print(cls.__name__, cls.manifest_strict)",
                           DEBUG="False", ALLOWED_HOSTS="x.example.com", SECRET_KEY="k" * 60)
         self.assertIn("ForgivingManifestStorage False", done.stdout, done.stdout + done.stderr)
-
-    def test_pf08_seeded_photos_are_served_with_a_week_of_caching(self):
-        folder = Path(settings.MEDIA_ROOT) / "_perf_test"
-        created_media = not Path(settings.MEDIA_ROOT).exists()
-        folder.mkdir(parents=True, exist_ok=True)
-        try:
-            (folder / "x.jpg").write_bytes(b"\xff\xd8\xff\xe0" + b"0" * 64)
-            done = run_django(
-                "shell", "-c",
-                "from wsgiref.util import setup_testing_defaults\n"
-                "import basera_site.wsgi as w\n"
-                "env = {'PATH_INFO': '/media/_perf_test/x.jpg', 'REQUEST_METHOD': 'GET', 'HTTP_HOST': 'x.example.com',\n"
-                "       'wsgi.url_scheme': 'https', 'HTTP_X_FORWARDED_PROTO': 'https'}\n"
-                "setup_testing_defaults(env)\n"
-                "seen = {}\n"
-                "def start(status, headers, exc=None): seen['status'] = status; seen['headers'] = dict(headers)\n"
-                "b''.join(w.application(env, start))\n"
-                "print(seen['status'], seen['headers'].get('Cache-Control'), type(w.application).__name__)",
-                DEBUG="False", SERVE_MEDIA="True", ALLOWED_HOSTS="x.example.com", SECRET_KEY="k" * 60,
-                MEDIA_ROOT=str(settings.MEDIA_ROOT))
-        finally:
-            shutil.rmtree(folder, ignore_errors=True)
-            if created_media:
-                shutil.rmtree(settings.MEDIA_ROOT, ignore_errors=True)
-        self.assertIn("200 OK", done.stdout, done.stdout + done.stderr)
-        self.assertIn("max-age=604800", done.stdout)
-        self.assertIn("WhiteNoise", done.stdout)
 
     def test_pf09_the_server_handles_several_requests_at_once(self):
         text = (ROOT / "render.yaml").read_text()

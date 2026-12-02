@@ -15,8 +15,7 @@
 
   <section class="bt-detail">
     <div class="bt-detail__photo">
-      {% if species.image %}<img src="{{ species.image.url }}" alt="{{ species.common_name }}">{% else %}
-        <img src="{% static 'catalog/img/placeholder.svg' %}" alt="">{% endif %}
+      <img src="{{ species.photo_url }}" alt="{% if species.has_photo %}{{ species.common_name }}{% endif %}">
       {% if species.is_invasive %}<span class="bt-tag bt-tag--red">Invasive — not sold</span>
       {% else %}<span class="bt-tag bt-tag--dark">Native</span>{% endif %}
     </div>

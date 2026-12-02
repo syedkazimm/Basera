@@ -19,8 +19,7 @@
         {% for line in lines %}
           <li class="bt-cart-line">
             <a class="bt-cart-line__photo" href="{% url 'species_detail' line.species.pk %}" tabindex="-1" aria-hidden="true">
-              {% if line.species.image %}<img src="{{ line.species.image.url }}" alt="" loading="lazy">
-              {% else %}<img src="{% static 'catalog/img/placeholder.svg' %}" alt="" loading="lazy">{% endif %}
+              <img src="{{ line.species.photo_url }}" alt="" loading="lazy">
             </a>
 
             <div class="bt-cart-line__body">

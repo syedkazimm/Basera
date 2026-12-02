@@ -88,7 +88,7 @@ def _send(listing, prefs, level, request):
             "level": level,
             "restock_link": site + restock_url(listing),
             "settings_link": site + reverse("notification_settings"),
-            "photo_link": site + listing.image.url if listing.image else "",
+            "photo_link": site + listing.image.url if listing.has_photo else "",
         }
         subject = render_to_string("notifications/emails/low_stock_subject.txt", context).strip()
         text = render_to_string("notifications/emails/low_stock.txt", context)
