@@ -203,7 +203,8 @@ class TriggerTests(LowStockTestCase):
         self.jand.refresh_from_db()
         self.assertEqual(self.jand.stock_qty, 3)
         self.assertEqual(self.alerts().count(), 1)
-        self.assertEqual(mail.outbox[0].to, ["greenroots@example.com"])
+        # The buyer's confirmation email (US-22) is in the outbox too.
+        self.assertIn(["greenroots@example.com"], [m.to for m in mail.outbox])
 
     def test_the_edit_form(self):
         self.client.force_login(self.seller)

@@ -20,8 +20,9 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import F, Prefetch
+from django.db.models import F, Prefetch, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -31,10 +32,14 @@ from django.views.decorators.http import require_POST
 from accounts.ui import page_band
 from catalog.models import PlantSpecies
 from catalog.queries import visible_species
+from growprofiles.models import GrowProfile
 from notifications.low_stock import check_low_stock
 
 from .forms import CheckoutForm, RegionForm
 from .models import CartItem, Order, OrderItem
+
+
+ORDER_PROFILE_KEY = "order_grow_profile"
 
 
 def _is_htmx(request):
@@ -252,8 +257,11 @@ def checkout(request):
     if request.method == "POST":
         form = CheckoutForm(request.POST)
         if form.is_valid():
+            profile = GrowProfile.objects.filter(
+                pk=request.session.get(ORDER_PROFILE_KEY), user=request.user
+            ).first()
             try:
-                order = _place_order(request.user, form, sellable)
+                order = _place_order(request.user, form, sellable, profile)
                 # Low stock alerts for the sellers whose stock just went down.
                 check_low_stock([line["species"].pk for line in sellable], request=request)
             except ValidationError as error:
@@ -261,6 +269,8 @@ def checkout(request):
                 # order; send the buyer back to the cart to see the new state.
                 _notify(request, "error", "; ".join(error.messages))
                 return _finish(request, reverse("cart"))
+            request.session.pop(ORDER_PROFILE_KEY, None)
+            _send_confirmation(order)
             return redirect("order_summary", pk=order.pk)
 
     context = {
@@ -281,7 +291,36 @@ def checkout(request):
     return render(request, "orders/checkout.html", context)
 
 
-def _place_order(user, form, lines):
+def _remember_grow_profile(request):
+    raw = request.POST.get("grow_profile", "")
+    if raw.isdigit() and GrowProfile.objects.filter(pk=int(raw), user=request.user).exists():
+        request.session[ORDER_PROFILE_KEY] = int(raw)
+
+
+def _send_confirmation(order):
+    lines = "\n".join(
+        f"- {item.species_name or item.species.common_name} x {item.quantity} at Rs {item.unit_price:,.0f}"
+        for item in order.items.select_related("species")
+    )
+    body = (
+        f"Hi {order.delivery_name},\n\n"
+        f"Thank you for your order {order.number}.\n\n"
+        f"{lines}\n\n"
+        f"Total to pay on delivery: Rs {order.total_amount:,.0f} (Cash on Delivery)\n\n"
+        f"Delivering to:\n{order.delivery_address}, {order.city}\n{order.phone}\n\n"
+        "You can follow this order, or cancel it while it is still pending, under My orders.\n\n"
+        "The Basera team"
+    )
+    send_mail(
+        f"Your Basera order {order.number}",
+        body,
+        None,
+        [order.user.email],
+        fail_silently=True,
+    )
+
+
+def _place_order(user, form, lines, grow_profile=None):
     """Create the Order and its items atomically, or raise ValidationError.
 
     `lines` are the cart lines that looked sellable when the page was built;
@@ -300,7 +339,7 @@ def _place_order(user, form, lines):
 
         order = Order.objects.create(
             user=user,
-            grow_profile=None,
+            grow_profile=grow_profile,
             status=Order.Status.PENDING,
             delivery_name=form.cleaned_data["delivery_name"],
             delivery_address=form.cleaned_data["delivery_address"],
@@ -341,14 +380,81 @@ def order_summary(request, pk):
         "plant_count": sum(item.quantity for item in order.items.all()),
         **page_band(
             request,
-            f"Order #{order.pk}",
+            f"Order {order.number}",
             "Thank you — your plants are on their way.",
-            ("Catalogue", reverse("catalogue")),
-            ("Cart", reverse("cart")),
-            (f"Order #{order.pk}", None),
+            ("My orders", reverse("my_orders")),
+            (order.number, None),
         ),
     }
     return render(request, "orders/order_summary.html", context)
+
+
+@requires_customer
+def cancel_order(request, pk):
+    """US-24: cancel a pending order and put its plants back in stock."""
+    order = get_object_or_404(Order.objects.filter(user=request.user), pk=pk)
+
+    if request.method == "POST":
+        with transaction.atomic():
+            locked = Order.objects.select_for_update().get(pk=order.pk)
+            if not locked.can_cancel:
+                messages.error(
+                    request,
+                    f"Order {locked.number} is {locked.get_status_display().lower()}, so it can no longer be cancelled.",
+                )
+                return redirect("order_summary", pk=order.pk)
+            for item in locked.items.all():
+                PlantSpecies.objects.filter(pk=item.species_id).update(
+                    stock_qty=F("stock_qty") + item.quantity
+                )
+            locked.status = Order.Status.CANCELLED
+            locked.save(update_fields=["status"])
+        # Stock went back up, so re-arm the sellers' low stock alerts.
+        check_low_stock([item.species_id for item in locked.items.all()], request=request)
+        messages.success(request, f"Order {order.number} was cancelled and its plants went back into stock.")
+        return redirect("order_summary", pk=order.pk)
+
+    if not order.can_cancel:
+        messages.error(
+            request,
+            f"Order {order.number} is {order.get_status_display().lower()}, so it can no longer be cancelled.",
+        )
+        return redirect("order_summary", pk=order.pk)
+
+    context = {
+        "order": order,
+        "items": order.items.all(),
+        **page_band(
+            request,
+            f"Cancel {order.number}",
+            "Check the details before you cancel.",
+            ("My orders", reverse("my_orders")),
+            (order.number, reverse("order_summary", args=[order.pk])),
+            ("Cancel", None),
+        ),
+    }
+    return render(request, "orders/cancel_order.html", context)
+
+
+@requires_customer
+def my_orders(request):
+    """US-23: the buyer's orders, newest first, with status, date and total."""
+    orders = (
+        Order.objects.filter(user=request.user)
+        .annotate(plant_count=Sum("items__quantity"))
+        .order_by("-placed_at", "-pk")
+    )
+    context = {
+        "orders": orders,
+        **page_band(
+            request,
+            "My orders",
+            "Everything you have ordered on Basera.",
+            ("Catalogue", reverse("catalogue")),
+            ("My orders", None),
+        ),
+    }
+    return render(request, "orders/my_orders.html", context)
 
 
 @requires_customer
@@ -366,6 +472,7 @@ def add_to_cart(request, pk):
         return _finish(request, back, fragment="orders/_cart_toast.html")
 
     quantity = _requested_quantity(request)
+    _remember_grow_profile(request)
 
     with transaction.atomic():
         clamped = quantity > species.stock_qty

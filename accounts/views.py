@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 from django.db import IntegrityError
 from django.shortcuts import redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -110,6 +110,36 @@ def profile_view(request):
     }
     return render(request, "accounts/profile.html", context)
 
+
+class ChangePasswordView(auth_views.PasswordChangeView):
+    """US-04: change the password from My profile.
+
+    Django's form asks for the current password, then runs the project's own
+    validators on the new one (8+ characters, not too common, not all numbers,
+    not too similar to the name or email). A correct save refreshes the session,
+    so the user is not logged out of the device they are on.
+    """
+
+    template_name = "accounts/change_password.html"
+    success_url = reverse_lazy("profile")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, "Your password has been changed. You're still logged in.")
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update(
+            page_band(
+                self.request,
+                "Change password",
+                "Pick a new password for your Basera account.",
+                ("My profile", reverse("profile")),
+                ("Change password", None),
+            )
+        )
+        return context
 
 class ForgotPasswordView(auth_views.PasswordResetView):
     """Emails a one-time reset link (printed in the terminal for now).
