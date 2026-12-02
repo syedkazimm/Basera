@@ -189,7 +189,7 @@ reports and don't appear in the code.
 | ID | Test case | Expected |
 |---|---|---|
 | LP1 | Log in as each role | Each lands on its own page, which links to the catalogue |
-| LP2 | Header placeholder pages | All load with 200 |
+| LP2 | Header and footer pages (`accounts/test_info_pages.py`, `test_admin_pages.py`, `orders/test_seller_earnings.py`) | Real content; seller and admin pages refuse other roles |
 | LC1 | Customer home | Five featured plants, all native and non-invasive |
 | LC2 | Seller home | Only that seller's own numbers |
 | LC3 | Admin home | Platform-wide numbers |

@@ -1124,3 +1124,18 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
   .bt-listings__table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bt-bell__panel { position: fixed; left: 16px; right: 16px; top: 72px; width: auto; }
 }
+
+/* Text pages (About, Help, Privacy, Terms, Packing guide). */
+.bt-prose { max-width: 760px; color: var(--bt-body); }
+.bt-prose h2 { margin: 36px 0 10px; font-size: 28px; color: var(--bt-forest); }
+.bt-prose h2:first-child { margin-top: 0; }
+.bt-prose h3 { margin: 20px 0 4px; font-size: 18px; color: var(--bt-forest); }
+.bt-prose p, .bt-prose ul, .bt-prose ol { margin: 0 0 12px; }
+.bt-prose li { margin-bottom: 6px; }
+.bt-prose a:not(.bt-btn) { color: var(--bt-forest); }
+
+/* Even spacing between the blocks of a report page (Earnings, admin pages). */
+.bt-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.bt-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.bt-filterbar input { width: min(100%, 360px); }
+@media (min-width: 992px) { .bt-tiles--five { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

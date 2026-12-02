@@ -1,0 +1,12 @@
+{% extends "accounts/site_base.html" %}
+
+{% comment %}Shared shell for the text pages: About, Help, Privacy, Terms. Fill "prose".{% endcomment %}
+
+{% block title %}{{ band_title }}{% endblock %}
+{% block header %}{% if user.is_authenticated and not user.is_customer %}{% if user.is_seller %}{% include "accounts/includes/role_header.html" with role_label="Seller" %}{% else %}{% include "accounts/includes/role_header.html" with role_label="Admin" %}{% endif %}{% else %}{{ block.super }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="bt-container">
+  <div class="bt-prose">{% block prose %}{% endblock %}</div>
+</div>
+{% endblock %}

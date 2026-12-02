@@ -7,6 +7,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import DecimalField, ExpressionWrapper, F, Q, Sum
+from django.db.models.functions import TruncMonth
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -22,7 +24,7 @@ STATUS_FILTERS = [("all", "All")] + [(value, label) for value, label in Order.St
 
 def _seller_required(request):
     if not request.user.is_seller:
-        raise PermissionDenied("Only sellers can manage orders.")
+        raise PermissionDenied("Only sellers can open this page.")
 
 
 def _orders_url(status):
@@ -96,3 +98,39 @@ def advance_order(request, pk):
 
     messages.success(request, f"Order {order.number} is now {order.get_status_display().lower()}.")
     return redirect(back)
+
+
+@login_required
+def earnings(request):
+    """What the seller's own order lines are worth. Cancelled orders do not count.
+    Payment is Cash on Delivery, so money is received once an order is delivered."""
+    _seller_required(request)
+    value = ExpressionWrapper(F("unit_price") * F("quantity"),
+                              output_field=DecimalField(max_digits=12, decimal_places=2))
+    lines = OrderItem.objects.filter(species__seller=request.user).exclude(order__status=Order.Status.CANCELLED)
+
+    totals = lines.aggregate(
+        all_time=Sum(value),
+        delivered=Sum(value, filter=Q(order__status=Order.Status.DELIVERED)),
+        on_the_way=Sum(value, filter=~Q(order__status=Order.Status.DELIVERED)),
+        units=Sum("quantity"),
+    )
+    months = (lines.annotate(month=TruncMonth("order__placed_at")).values("month")
+              .annotate(units=Sum("quantity"), total=Sum(value)).order_by("-month"))
+    plants = (lines.values("species_id", "species__common_name")
+              .annotate(units=Sum("quantity"), total=Sum(value)).order_by("-total", "species__common_name"))
+
+    context = {
+        "totals": {key: amount or 0 for key, amount in totals.items()},
+        "months": months,
+        "plants": plants,
+        **page_band(request, "Earnings", "What your plants have sold.", ("Earnings", None)),
+    }
+    return render(request, "orders/seller_earnings.html", context)
+
+
+@login_required
+def packing_guide(request):
+    _seller_required(request)
+    context = page_band(request, "Packing guide", "Get your plants there healthy.", ("Packing guide", None))
+    return render(request, "orders/packing_guide.html", context)

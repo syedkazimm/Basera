@@ -176,15 +176,3 @@ class ResetPasswordView(auth_views.PasswordResetConfirmView):
         response = super().form_valid(form)
         messages.success(self.request, "Your password has been changed. Log in with your new password.")
         return response
-
-
-def placeholder(request, page_name):
-    """Simple stand-in page until the real one is built."""
-    return render(request, "accounts/placeholder.html", {"page_name": page_name})
-
-
-def coming_soon(request, page_name):
-    """Stand-in for a page that is built in a later story (linked from the header)."""
-    context = page_band(request, page_name, "This page is coming soon.", (page_name, None))
-    context["page_name"] = page_name
-    return render(request, "accounts/coming_soon.html", context)
