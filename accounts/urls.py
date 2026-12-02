@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import info, views
 
 urlpatterns = [
     path("", views.login_view, name="login"),
@@ -10,11 +10,11 @@ urlpatterns = [
     path("reset/<uidb64>/<token>/", views.ResetPasswordView.as_view(), name="password_reset_confirm"),
     path("home/", views.home_view, name="home"),
     path("profile/", views.profile_view, name="profile"),
-    path("privacy/", views.placeholder, {"page_name": "Privacy"}, name="privacy"),
-    path("terms/", views.placeholder, {"page_name": "Terms"}, name="terms"),
-    path("help/", views.placeholder, {"page_name": "Help"}, name="help"),
+    path("privacy/", info.info_page, {"page": "privacy"}, name="privacy"),
+    path("terms/", info.info_page, {"page": "terms"}, name="terms"),
+    path("help/", info.info_page, {"page": "help"}, name="help"),
     # Header links to pages that later stories build; replace these when they exist.
-    path("about/", views.coming_soon, {"page_name": "About"}, name="about"),
+    path("about/", info.info_page, {"page": "about"}, name="about"),
     path("password/", views.ChangePasswordView.as_view(), name="change_password"),
     path("seller/earnings/", views.coming_soon, {"page_name": "Earnings"}, name="seller_earnings"),
     path("seller/guide/", views.coming_soon, {"page_name": "Packing guide"}, name="seller_guide"),

@@ -1,0 +1,29 @@
+{% extends "accounts/info_base.html" %}
+
+{% block prose %}
+<h2>Your account</h2>
+<h3>How do I create an account?</h3>
+<p>Choose Sign up and pick Customer or Seller. You log in with your email address.</p>
+<h3>I forgot my password.</h3>
+<p>Use <a href="{% url 'forgot_password' %}">Forgot password</a>. The link we email you works once and expires after 1 hour.</p>
+<h3>How do I change my password or details?</h3>
+<p>Open <a href="{% url 'profile' %}">My profile</a> after logging in.</p>
+
+<h2>Buying plants</h2>
+<h3>How are plants matched to me?</h3>
+<p>Create a grow profile, then choose Find plants. Each result shows why it fits your space.</p>
+<h3>How do I pay?</h3>
+<p>Cash on Delivery. You pay when your plants arrive.</p>
+<h3>Can I cancel an order?</h3>
+<p>Yes, while it is still Pending. Open it from My Orders and choose to cancel. The plants go back into stock.</p>
+<h3>Where is my order?</h3>
+<p>My Orders shows its status: Pending, Confirmed, Shipped or Delivered.</p>
+
+<h2>Selling plants</h2>
+<h3>How do I list a plant?</h3>
+<p>Log in as a seller, open My plants and choose Add a plant.</p>
+<h3>How do low stock alerts work?</h3>
+<p>You are told once when a plant drops below your alert level. Set the level, and choose email or the bell, on the Notifications page.</p>
+<h3>How do I move an order forward?</h3>
+<p>Open Orders. Each button moves an order one step: Pending, Confirmed, Shipped, Delivered.</p>
+{% endblock %}
