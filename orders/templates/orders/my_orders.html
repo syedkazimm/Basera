@@ -28,7 +28,7 @@
         <tbody>
           {% for order in orders %}
             <tr>
-              <td><a href="{% url 'order_summary' order.pk %}">#{{ order.pk }}</a></td>
+              <td><a href="{% url 'order_summary' order.pk %}">{{ order.number }}</a></td>
               <td>{{ order.placed_at|date:"j M Y" }}</td>
               <td>{{ order.get_status_display }}</td>
               <td>{{ order.plant_count|default:0 }}</td>

@@ -33,6 +33,7 @@
             hx-post="{% url 'cart_add' species.pk %}" hx-swap="none" hx-disabled-elt="find button">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="grow_profile" value="{{ profile.pk }}">
         <button class="bt-btn" type="submit">Add to cart</button>
       </form>
       {% endif %}
