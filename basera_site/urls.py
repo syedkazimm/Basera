@@ -25,6 +25,7 @@ urlpatterns = [
     path('', include('accounts.urls')),
     path('', include('catalog.urls')),
     path('', include('orders.urls')),
+    path('', include('orders.seller_urls')),
     path('', include('growprofiles.urls')),
     path('', include('matching.urls')),
     path('', include('notifications.urls')),
