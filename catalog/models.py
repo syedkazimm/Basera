@@ -141,7 +141,7 @@ class PlantSpecies(models.Model):
     is_active = models.BooleanField(default=True)
     # US-14 soft delete: a removed listing is hidden everywhere (catalogue,
     # matches, the seller's pages) but the row stays, so past orders that point
-    # to it keep working. Removal can't be undone from the site.
+    # to it keep working. The seller can undo it straight afterwards (restore).
     is_removed = models.BooleanField(default=False)
     # Low stock alerts: True once the seller has been told this plant is low,
     # so they are not told again until it is restocked (notifications/low_stock.py).
@@ -184,6 +184,12 @@ class PlantSpecies(models.Model):
         self.removed_at = timezone.now()
         self.save(update_fields=["is_removed", "removed_at", "updated_at"])
         self.cart_items.all().delete()
+
+    def restore(self):
+        """Undo remove(). For sale stays as it was; buyers' carts are not refilled."""
+        self.is_removed = False
+        self.removed_at = None
+        self.save(update_fields=["is_removed", "removed_at", "updated_at"])
 
     @staticmethod
     def _split(text):

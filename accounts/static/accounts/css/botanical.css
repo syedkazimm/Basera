@@ -22,6 +22,7 @@
   --bt-orange: #e8873a;
   --bt-coral: #d9573f;
   --bt-coral-tint: #fbe3dc;
+  --bt-error-deep: #8a2f1c; /* error text; also where white or small text needs contrast */
   --bt-danger: #c42525;
   --bt-danger-deep: #a51d1d;
 
@@ -1092,7 +1093,7 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 .bt-bell__button:hover { background: var(--bt-sage-tint); }
 .bt-bell__count {
   position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px;
-  border-radius: 99px; background: var(--bt-coral); color: #fff;
+  border-radius: 99px; background: var(--bt-error-deep); color: #fff;
   font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
 }
 .bt-bell__panel {
@@ -1157,3 +1158,10 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 /* ---------- Cities under each zone (regions by city) ---------- */
 .bt-pill-choice__hint { display: block; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--bt-muted); }
 .bt-pills .bt-pill-choice:has(.bt-pill-choice__hint) { min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
+
+/* A message with an Undo button (removed plant or cart line). */
+.bt-notice--undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.bt-notice--undo form { margin: 0; }
+/* Type-to-search above the city drop-down; shown only when JavaScript runs. */
+.bt-citysearch[hidden] { display: none; }
+.bt-citysearch { display: grid; gap: 6px; }

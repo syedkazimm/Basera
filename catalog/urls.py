@@ -10,6 +10,7 @@ urlpatterns = [
     path("seller/plants/add/", seller_views.add_listing, name="listing_add"),
     path("seller/plants/<int:pk>/edit/", seller_views.edit_listing, name="listing_edit"),
     path("seller/plants/<int:pk>/remove/", seller_views.remove_listing, name="listing_remove"),
+    path("seller/plants/<int:pk>/restore/", seller_views.restore_listing, name="listing_restore"),
     # US-15: stock - / + and the For sale switch on My plants.
     path("seller/plants/<int:pk>/stock/", seller_views.change_stock, name="listing_stock"),
     path("seller/plants/<int:pk>/for-sale/", seller_views.set_for_sale, name="listing_for_sale"),

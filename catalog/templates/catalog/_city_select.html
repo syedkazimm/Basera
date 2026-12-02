@@ -4,6 +4,11 @@
   ModelChoiceField of City), groups (catalog.models.cities_by_province()).
   Optional: extra_attrs (e.g. autofocus).
 {% endcomment %}
+<div class="bt-citysearch" data-city-search="{{ field.id_for_label }}" hidden>
+  <input class="bt-input" type="search" placeholder="Type to search, e.g. pindi or Potohar" autocomplete="off"
+         aria-label="Search cities" aria-controls="{{ field.id_for_label }}">
+  <p class="bt-field__hint" aria-live="polite"></p>
+</div>
 <select class="bt-input{% if field.errors %} bt-input--invalid{% endif %}" name="{{ field.html_name }}" id="{{ field.id_for_label }}"
         aria-describedby="{% if field.errors %}err-{{ field.name }}{% else %}hint-{{ field.name }}{% endif %}"
         {% if field.errors %}aria-invalid="true"{% endif %} {{ extra_attrs|default:"" }}>

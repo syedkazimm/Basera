@@ -166,13 +166,30 @@ def remove_listing(request, pk):
     listing = _own_listing(request, pk)
     if request.method == "POST":
         listing.remove()
-        messages.success(request, f"{listing.common_name} was removed. Past orders still show it.")
+        messages.success(request, f"{listing.common_name} was removed. Past orders still show it.",
+                         extra_tags=f"undo {reverse('listing_restore', args=[listing.pk])}")
         return redirect("seller_listings")
     return render(request, "catalog/remove_listing.html", {
         "listing": listing,
         **page_band(request, f"Remove {listing.common_name}", "Buyers will no longer see it.",
                     (listing.common_name, reverse("species_detail", args=[listing.pk])), ("Remove", None)),
     })
+
+
+@require_POST
+@login_required
+def restore_listing(request, pk):
+    """The Undo button after removing a plant. Owner only."""
+    _seller_required(request)
+    listing = get_object_or_404(PlantSpecies, pk=pk)
+    if listing.seller_id != request.user.pk:
+        raise PermissionDenied("This plant belongs to another seller.")
+    if listing.is_removed:
+        listing.restore()
+        check_low_stock([listing.pk], request=request)
+        state = "back on sale" if listing.is_active else "back in My plants (still not for sale)"
+        messages.success(request, f"{listing.common_name} is {state}.")
+    return redirect("seller_listings")
 
 
 # US-16: the filter pills on My plants. Inactive means the seller has paused

@@ -26,7 +26,7 @@ from django.db.models import F, Prefetch, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from accounts.ui import page_band
@@ -125,7 +125,7 @@ def _cart_lines(user):
     return lines, subtotal, sum(line["quantity"] for line in lines)
 
 
-def _finish(request, back, *, fragment="orders/_cart_response.html"):
+def _finish(request, back, *, fragment="orders/_cart_response.html", extra=None):
     """Answer the request: a fragment in place for HTMX, a redirect otherwise."""
     if not _is_htmx(request):
         return redirect(back)
@@ -140,6 +140,7 @@ def _finish(request, back, *, fragment="orders/_cart_response.html"):
         }
     else:
         context = {}
+    context.update(extra or {})
     response = render(request, fragment, context)
 
     notices = getattr(request, "_cart_notices", None)
@@ -577,6 +578,35 @@ def remove_from_cart(request, pk):
         return _finish(request, back)
 
     name = item.species.common_name
+    undo_url = f"{reverse('cart_restore', args=[pk])}?{urlencode({'quantity': item.quantity})}"
     item.delete()
-    _notify(request, "success", f"{name} removed from your cart.")
+    text = f"{name} removed from your cart."
+    if _is_htmx(request):
+        # Shown inside the cart (not as a fading toast), so Undo stays reachable.
+        return _finish(request, back, extra={"undo": {"message": text, "url": undo_url}})
+    messages.success(request, text, extra_tags=f"undo {undo_url}")
+    return _finish(request, back)
+
+
+@requires_customer
+@require_POST
+def restore_to_cart(request, pk):
+    """The Undo button after removing a line: the same quantity, if stock still allows."""
+    species = visible_species().filter(pk=pk, is_invasive=False, stock_qty__gt=0).first()
+    back = reverse("cart")
+    if species is None:
+        _notify(request, "error", "That plant is no longer available.")
+        return _finish(request, back)
+
+    try:
+        wanted = max(1, int(request.GET.get("quantity", 1)))
+    except ValueError:
+        wanted = 1
+    item = CartItem.objects.filter(user=request.user, species=species).first()
+    if item is None:
+        item = CartItem(user=request.user, species=species, quantity=0)
+    # Pressing Undo twice, or after adding it again, never adds the plants twice.
+    item.quantity = min(max(item.quantity, wanted), species.stock_qty)
+    item.save()
+    _notify(request, "success", f"{species.common_name}: {item.quantity} back in your cart.")
     return _finish(request, back)

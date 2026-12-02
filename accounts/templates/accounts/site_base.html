@@ -88,7 +88,17 @@
     {% if messages %}
       <div class="bt-container">
         {% for message in messages %}
-          <p class="bt-notice{% if message.level_tag == 'error' %} bt-notice--error{% endif %}" role="status">{{ message }}</p>
+          {% if message.extra_tags|slice:":5" == "undo " %}
+            <div class="bt-notice bt-notice--undo" role="status">
+              <span>{{ message }}</span>
+              <form method="post" action="{{ message.extra_tags|slice:'5:' }}">
+                {% csrf_token %}
+                <button class="bt-link-button" type="submit">Undo</button>
+              </form>
+            </div>
+          {% else %}
+            <p class="bt-notice{% if message.level_tag == 'error' %} bt-notice--error{% endif %}" role="status">{{ message }}</p>
+          {% endif %}
         {% endfor %}
       </div>
     {% endif %}

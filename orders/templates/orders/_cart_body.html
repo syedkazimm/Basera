@@ -3,6 +3,15 @@
   The cart itself. Included by the page and returned on its own after an HTMX
   change, so every control sits inside #cart-body and swaps the whole body.
 {% endcomment %}
+{% if undo %}
+  <div class="bt-notice bt-notice--undo" role="status">
+    <span>{{ undo.message }}</span>
+    <form method="post" action="{{ undo.url }}" hx-post="{{ undo.url }}" hx-target="#cart-body" hx-swap="outerHTML">
+      {% csrf_token %}
+      <button class="bt-link-button" type="submit">Undo</button>
+    </form>
+  </div>
+{% endif %}
 {% if lines %}
   <div class="bt-split bt-cart">
     <div>
