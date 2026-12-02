@@ -123,3 +123,13 @@
     if (heading) heading.focus({ preventScroll: true });
   });
 })();
+
+// 4. Back after logging out: a browser may restore a signed-in page from memory
+//    without asking the server (the back/forward cache). Reload it instead, so the
+//    server can send a logged-out visitor to the log in page. The pages are also
+//    sent with Cache-Control: no-store (accounts/middleware.py).
+window.addEventListener("pageshow", function (event) {
+  if (event.persisted && document.body.hasAttribute("data-signed-in")) {
+    window.location.reload();
+  }
+});
