@@ -86,6 +86,15 @@ class User(AbstractBaseUser, PermissionsMixin):
     # columns existed (an older branch, or the old site during a deploy) can still add users.
     default_address = models.TextField(blank=True, default="", db_default="")
     default_city = models.CharField(max_length=60, blank=True, default="", db_default="")
+    # The customer's saved region, asked for once on the way to checkout. Optional.
+    # PROTECT: a region in use can't be deleted (US-17).
+    region = models.ForeignKey(
+        "catalog.Region", on_delete=models.PROTECT, null=True, blank=True, related_name="customers"
+    )
+    # The city they picked for it; it decides `region`. PROTECT: a city in use can't be deleted.
+    city = models.ForeignKey(
+        "catalog.City", on_delete=models.PROTECT, null=True, blank=True, related_name="customers"
+    )
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.CUSTOMER)
     is_active = models.BooleanField(default=True)
     date_joined = models.DateTimeField(default=timezone.now)

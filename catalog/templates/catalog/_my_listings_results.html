@@ -1,0 +1,111 @@
+{% load static %}
+{% comment %}
+  The My plants block: the low stock banner and the table. Part of the full page,
+  and swapped in alone by HTMX while searching, filtering, or after a - / + or For
+  sale change (then the filter counts and the header bell update too).
+  US-16: search, filter, price, stock, status. US-15: - / + stock and For sale.
+{% endcomment %}
+{% if not initial %}
+  {% include "catalog/_my_listings_filters.html" %}
+  {% include "notifications/_bell.html" with oob=True %}
+{% endif %}
+
+{% if running_low %}
+  <p class="bt-notice bt-notice--error bt-lowstock" role="status">
+    {{ running_low|length }} plant{{ running_low|pluralize }} {{ running_low|length|pluralize:"is,are" }} below your low-stock level of {{ low_level }}: {% for p in running_low %}{{ p.common_name }} ({{ p.stock_qty }} left){% if not forloop.last %}{% if forloop.revcounter == 2 %} and {% else %}, {% endif %}{% endif %}{% endfor %}.
+    Restock {{ running_low|length|pluralize:"it,them" }} to keep selling.
+    <a href="{% url 'notification_settings' %}">Change the level</a>
+  </p>
+{% endif %}
+
+<section class="bt-panel bt-panel--flush bt-listings" aria-labelledby="your-plants">
+  <header class="bt-panel__head">
+    <h2 id="your-plants" class="bt-listings__title">Your plants</h2>
+    <p class="bt-muted" aria-live="polite">{% if total %}Showing {{ listings|length }} of {{ total }}{% endif %}</p>
+  </header>
+
+  {% if listings %}
+    <div class="bt-table-wrap">
+      <table class="bt-orders bt-listings__table">
+        <thead>
+          <tr>
+            <th scope="col">Plant</th>
+            <th scope="col">Price</th>
+            <th scope="col">Stock</th>
+            <th scope="col">Status</th>
+            <th scope="col">For sale</th>
+            <th scope="col"><span class="bt-visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in listings %}
+            <tr>
+              <td class="bt-listings__cell-plant">
+                <a class="bt-listings__plant" href="{% url 'species_detail' p.pk %}">
+                  <img src="{% if p.image %}{{ p.image.url }}{% else %}{% static 'catalog/img/placeholder.svg' %}{% endif %}" alt="" width="48" height="48" loading="lazy">
+                  <span><strong>{{ p.common_name }}</strong><span class="bt-listings__sci">{{ p.scientific_name }}</span></span>
+                </a>
+              </td>
+              <td data-label="Price">Rs {{ p.price|floatformat:"0g" }}</td>
+              <td data-label="Stock">
+                <form class="bt-stepper" method="post" action="{% url 'listing_stock' p.pk %}"
+                      hx-post="{% url 'listing_stock' p.pk %}" hx-target="#listing-results" hx-disabled-elt="find button">
+                  {% csrf_token %}
+                  <input type="hidden" name="q" value="{{ term }}"><input type="hidden" name="status" value="{{ status }}">
+                  <button type="submit" name="step" value="down"{% if p.stock_qty == 0 %} disabled{% endif %}
+                          aria-label="One fewer {{ p.common_name }}">&minus;</button>
+                  <span class="bt-stepper__value" aria-label="Stock of {{ p.common_name }}">{{ p.stock_qty }}</span>
+                  <button type="submit" name="step" value="up" aria-label="One more {{ p.common_name }}">+</button>
+                </form>
+              </td>
+              <td data-label="Status">
+                {% if not p.is_active %}<span class="bt-status bt-status--muted">Inactive</span>
+                {% elif p.stock_qty == 0 %}<span class="bt-status bt-status--out">Out of stock</span>
+                {% elif p.stock_qty < low_level %}<span class="bt-status bt-status--low">Low stock</span>
+                {% else %}<span class="bt-status bt-status--ok">Active</span>{% endif %}
+              </td>
+              <td data-label="For sale">
+                <form method="post" action="{% url 'listing_for_sale' p.pk %}"
+                      hx-post="{% url 'listing_for_sale' p.pk %}" hx-target="#listing-results" hx-disabled-elt="find button">
+                  {% csrf_token %}
+                  <input type="hidden" name="q" value="{{ term }}"><input type="hidden" name="status" value="{{ status }}">
+                  <input type="hidden" name="for_sale" value="{% if p.is_active %}off{% else %}on{% endif %}">
+                  <button class="bt-toggle" type="submit" role="switch" aria-checked="{% if p.is_active %}true{% else %}false{% endif %}"
+                          aria-label="For sale: {{ p.common_name }}">
+                    <span class="bt-toggle__track" aria-hidden="true"></span>
+                    <span class="bt-toggle__text">{% if p.is_active %}On{% else %}Off{% endif %}</span>
+                  </button>
+                </form>
+              </td>
+              <td class="bt-listings__actions">
+                <a href="{% url 'listing_edit' p.pk %}">Edit<span class="bt-visually-hidden"> {{ p.common_name }}</span></a>
+                <a class="bt-listings__remove" href="{% url 'listing_remove' p.pk %}">Remove<span class="bt-visually-hidden"> {{ p.common_name }}</span></a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif not total %}
+    <div class="bt-empty-state">
+      <h3>No plants yet</h3>
+      <p>You haven’t listed any plants. Add your first native plant and buyers can find it straight away.</p>
+      <a class="bt-btn" href="{% url 'listing_add' %}">+ Add a plant</a>
+    </div>
+  {% else %}
+    <div class="bt-empty-state">
+      <h3>No plants match</h3>
+      <p>
+        {% if term %}Nothing{% if status != "all" %} {{ status }}{% endif %} matches “{{ term }}”.{% else %}You have no {{ status }} plants.{% endif %}
+      </p>
+      {# A normal link (not HTMX) so the search box empties too. #}
+      <a class="bt-btn bt-btn--outline" href="{% url 'seller_listings' %}">Show all my plants</a>
+    </div>
+  {% endif %}
+</section>
+
+{% if total %}
+  <p class="bt-notice bt-listings__info">
+    Turn For sale off to hide a plant without deleting it. Plants with 0 stock stay listed but show Out of stock, and buyers cannot add them to a cart. Stock goes down by itself when an order is placed.
+  </p>
+{% endif %}

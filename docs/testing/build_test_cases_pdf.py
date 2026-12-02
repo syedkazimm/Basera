@@ -234,8 +234,13 @@ NEW_SECT = [
         ("W-02", "Seller Home", "Shows only the seller's own numbers", CV + "LandingPageContentTests.test_seller_home_shows_only_their_own_numbers"),
         ("W-03", "Admin Home", "Shows platform-wide numbers and regions", CV + "LandingPageContentTests.test_admin_home_shows_platform_numbers"),
         ("W-04", "New seller with no plants", "Not told \"everything is well stocked\"; invited to list plants", CV + "LandingPageContentTests.test_a_new_seller_with_no_plants_is_not_told_everything_is_well_stocked"),
-        ("W-05", "Each role after login", "Customer, seller and admin each land on their own page, linking to the catalogue", CV + "LandingPlaceholderTests.test_each_role_lands_on_its_own_placeholder_that_links_to_the_catalogue"),
-        ("W-06", "Header links to later pages", "About, My Listings, Orders, Earnings, Users, Reports, Settings all open", CV + "LandingPlaceholderTests.test_header_placeholder_pages_load"),
+        ("W-05", "Each role after login", "Customer, seller and admin each land on their own page, linking to the catalogue", CV + "LandingTests.test_each_role_lands_on_its_own_home_that_links_to_the_catalogue"),
+        ("W-06", "Open About, Help, Privacy and Terms while logged out", "Each shows real content", "accounts.test_info_pages.InfoPageTests.test_pages_have_content_and_need_no_login"),
+        ("W-07", "Open Earnings or Packing guide as the wrong user", "Guests go to login, customers get 403", "orders.test_seller_earnings.SellerEarningsTests.test_only_sellers_can_open_the_pages"),
+        ("W-08", "Seller opens Earnings", "Only their own uncancelled sales are counted", "orders.test_seller_earnings.SellerEarningsTests.test_totals_cover_only_this_sellers_uncancelled_lines"),
+        ("W-09", "Open Users, Reports or Settings as a non-admin", "Guests go to login, others get 403", "accounts.test_admin_pages.AdminPagesTests.test_only_admins_can_open_them"),
+        ("W-10", "Admin searches users and filters by role", "Only matching users are listed", "accounts.test_admin_pages.AdminPagesTests.test_users_can_be_searched_and_filtered_by_role"),
+        ("W-11", "Admin opens Reports with a cancelled order", "Counted by status, left out of sales", "accounts.test_admin_pages.AdminPagesTests.test_reports_leave_cancelled_orders_out_of_sales"),
     ]),
     ("A16. Security and access control (accounts/test_security.py)", [
         ("SEC-01", "Logged-out visitor opens any private page", "Sent to log in (Home, profiles, matches, cart)", SC + "AccessControlTests.test_sec01_logged_out_visitors_are_sent_to_log_in_from_every_private_page"),
@@ -371,6 +376,24 @@ NEW_SECT += [
     ]),
 ]
 
+MF = "matching.test_filters.FilterAndSortTests."
+NEW_SECT += [
+    ("A24. Filter and sort matches - US-11 (matching/test_filters.py)", [
+        ("MF-01", "Filter by purpose", "Only plants with that purpose are listed", MF + "test_purpose_keeps_only_plants_with_that_purpose"),
+        ("MF-02", "Filter by indoor or outdoor", "Plants that grow in both settings stay", MF + "test_indoor_or_outdoor_also_keeps_plants_that_grow_in_both"),
+        ("MF-03", "Set a maximum price", "A plant at exactly that price is included", MF + "test_maximum_price_includes_a_plant_at_exactly_that_price"),
+        ("MF-04", "Sort by price, both directions", "Order follows the price", MF + "test_sorting_by_price_both_ways"),
+        ("MF-05", "Filter or sort the list", "Each plant keeps its rank and score", MF + "test_rank_and_score_do_not_change_when_filtered_or_sorted"),
+        ("MF-06", "Active filters", "Count shown, with a removable chip for each filter", MF + "test_active_filters_show_a_count_and_removable_chips"),
+        ("MF-07", "Clear filters", "Links back to the full list", MF + "test_clear_filters_links_to_the_full_list"),
+        ("MF-08", "Filters that leave nothing", "Says so and offers to clear them", MF + "test_filters_that_leave_nothing_say_so_and_can_be_cleared"),
+        ("MF-09", "Price that is not a valid number", "Error shown; the other filters still apply", MF + "test_a_price_that_is_not_valid_is_explained_and_ignored"),
+        ("MF-10", "Use the controls with JavaScript on", "Only the shortlist is replaced and the address updates", MF + "test_htmx_gets_only_the_shortlist_and_a_tidy_address"),
+        ("MF-11", "Invasive plant that passes the filters", "Never listed", MF + "test_filters_cannot_bring_in_an_invasive_plant"),
+        ("MF-12", "Filter another customer's matches", "404", MF + "test_another_customers_profile_is_still_a_404"),
+    ]),
+]
+
 # --------------------------------------------------------------------------------------
 # Manual cases: (ID, test case, expected result, result)
 # Result words: Pass | Carried over (files unchanged since Shehroze's run) | Not re-run | Open
@@ -460,10 +483,18 @@ def run_suite():
     proc = subprocess.run([str(PY), "manage.py", "test", "-v", "2"], cwd=ROOT, capture_output=True, text=True)
     text = proc.stdout + proc.stderr
     results = {}
+    pending = None  # a test with a docstring reports its result on the docstring's line
     for line in text.splitlines():
-        m = re.match(r"^\S+ \(([\w.]+)\) \.\.\. (.*)$", line)
+        m = re.match(r"^\S+ \(([\w.]+)\)(?: \.\.\. (.*))?$", line)
         if m:
-            results[m.group(1)] = m.group(2).strip()
+            name, status = m.groups()
+            pending = name if status is None else None
+        elif pending and " ... " in line:
+            name, status, pending = pending, line.rsplit(" ... ", 1)[1], None
+        else:
+            continue
+        if status is not None:
+            results[name] = status.strip()
     summary = re.search(r"Ran (\d+) tests? in ([\d.]+)s", text)
     return results, proc.returncode, summary
 
@@ -518,7 +549,7 @@ def build(out):
         Paragraph(f"Run on the dev branch (commit {commit}, branch {branch}) on {date.today():%d %B %Y}. "
                   "Sections A1 to A6 and tests M-01 to M-19 are Shehroze's original cases, re-run on dev. "
                   "Sections A7 to A21, M-20 to M-47 and section C were added after the catalogue, cart, grow profile, "
-                  "matching and landing page work was merged, and production setup was added. A21 covers My Profile (US-05) and A22 and A23 editing and deleting a grow profile (US-07).", note),
+                  "matching and landing page work was merged, and production setup was added. A21 covers My Profile (US-05), A22 and A23 editing and deleting a grow profile (US-07), and A24 filtering and sorting matches (US-11).", note),
         Paragraph("Result words: Pass = performed and passed. Carried over = the files are unchanged since Shehroze's "
                   "passing run (checked with git diff). Not re-run = could not be repeated in this run (reason given). "
                   "Open = a known gap to close before release.", note),

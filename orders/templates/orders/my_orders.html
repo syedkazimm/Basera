@@ -1,0 +1,48 @@
+{% extends "accounts/site_base.html" %}
+
+{% block title %}My orders{% endblock %}
+
+{% comment %}
+  US-23: the buyer's order history, newest first. Each row links to the same
+  summary page as checkout (orders.views.order_summary), which already returns
+  404 for anyone who is not the order's owner.
+{% endcomment %}
+
+{% block content %}
+<div class="bt-container">
+  <div class="bt-panel">
+    <p class="bt-eyebrow">Orders</p>
+    <h1 class="bt-section-title">My orders</h1>
+
+    {% if orders %}
+      <table class="bt-table">
+        <thead>
+          <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Date</th>
+            <th scope="col">Status</th>
+            <th scope="col">Plants</th>
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td><a href="{% url 'order_summary' order.pk %}">{{ order.number }}</a></td>
+              <td>{{ order.placed_at|date:"j M Y" }}</td>
+              <td>{{ order.get_status_display }}</td>
+              <td>{{ order.plant_count|default:0 }}</td>
+              <td>Rs {{ order.total_amount|floatformat:"0g" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="bt-muted">You have not placed any orders yet.</p>
+      <div class="bt-actions">
+        <a class="bt-btn" href="{% url 'catalogue' %}">Browse plants</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

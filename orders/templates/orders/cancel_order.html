@@ -1,0 +1,33 @@
+{% extends "accounts/site_base.html" %}
+
+{% block title %}Cancel order {{ order.number }}{% endblock %}
+
+{% block content %}
+<div class="bt-container">
+  <div class="bt-panel">
+    <p class="bt-eyebrow">Order {{ order.number }}</p>
+    <h1 class="bt-section-title">Cancel this order?</h1>
+    <p class="bt-muted">Placed {{ order.placed_at|date:"j F Y, g:i a" }} &middot; Total Rs {{ order.total_amount|floatformat:"0g" }} on delivery.
+      Cancelling puts the plants back in stock and cannot be undone.</p>
+
+    <ul class="bt-cart__list" role="list">
+      {% for item in items %}
+        <li class="bt-cart-line">
+          <div class="bt-cart-line__body">
+            <p class="bt-cart-line__name">{{ item.species_name|default:item.species.common_name }} &times; {{ item.quantity }}</p>
+          </div>
+          <p class="bt-cart-line__total">Rs {{ item.total|floatformat:"0g" }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <form class="bt-form" method="post" action="{% url 'cancel_order' order.pk %}">
+      {% csrf_token %}
+      <div class="bt-actions">
+        <button class="bt-btn" type="submit">Yes, cancel order</button>
+        <a class="bt-btn bt-btn--ghost" href="{% url 'order_summary' order.pk %}">Keep my order</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

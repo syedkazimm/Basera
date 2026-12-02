@@ -4,6 +4,11 @@ Safe to run more than once: anything that already exists is left alone, and a
 photo file that has gone missing (for example on a host that wipes its disk when
 it restarts) is put back.
 
+Regions belong to the admins once they exist (US-17): the starter regions are
+only created when there are no regions at all, and only a newly created plant is
+linked to them. So a region an admin renamed or deleted stays that way, and so do
+the regions a seller chose for a plant.
+
     python manage.py seed_catalog
 
 With SEED_DEMO_ACCOUNTS=False (production) no demo admin or customer is created
@@ -24,8 +29,8 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from catalog.models import PlantSpecies, Region, SpeciesRegion
-from catalog.seed_data import REGIONS, SPECIES
+from catalog.models import City, PlantSpecies, Region, SpeciesRegion
+from catalog.seed_data import CITIES, REGIONS, SPECIES
 
 User = get_user_model()
 SEED_IMAGES = settings.BASE_DIR / "catalog" / "seed_images"
@@ -43,6 +48,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         regions = self._regions()
+        self._cities(regions)
         seller = self._demo_accounts()
         created = 0
         for (image, common, scientific, region_codes, light, water, soil, setting,
@@ -59,8 +65,10 @@ class Command(BaseCommand):
             )
             if was_created:
                 created += 1
-            for code in region_codes.split():
-                SpeciesRegion.objects.get_or_create(species=species, region=regions[code])
+                SpeciesRegion.objects.bulk_create(
+                    SpeciesRegion(species=species, region=regions[code])
+                    for code in region_codes.split() if code in regions
+                )
             photo = SEED_IMAGES / f"{image}.jpg"
             # Also repairs a photo whose file has disappeared from the disk.
             missing = not species.image or not species.image.storage.exists(species.image.name)
@@ -72,13 +80,24 @@ class Command(BaseCommand):
             f"{Region.objects.count()} regions."
         ))
 
+    def _cities(self, regions):
+        """The cities people pick from, each linked to its zone (skips existing ones)."""
+        for code, cities in CITIES.items():
+            if code not in regions:
+                continue
+            for rank, (name, province) in enumerate(cities, start=1):
+                if not City.objects.filter(name__iexact=name).exists():
+                    City.objects.create(name=name, province=province, region=regions[code], rank=rank)
+
     def _regions(self):
-        regions = {}
-        for code, (name, description, climate) in REGIONS.items():
-            regions[code], _ = Region.objects.get_or_create(
-                name=name, defaults={"description": description, "climate_zone": climate}
+        """The starter regions that exist, by their seed code (created on an empty table only)."""
+        if not Region.objects.exists():
+            Region.objects.bulk_create(
+                Region(name=name, description=description, climate_zone=climate)
+                for name, description, climate in REGIONS.values()
             )
-        return regions
+        by_name = {region.name: region for region in Region.objects.all()}
+        return {code: by_name[name] for code, (name, _, _) in REGIONS.items() if name in by_name}
 
     def _demo_accounts(self):
         if not settings.SEED_DEMO_ACCOUNTS:

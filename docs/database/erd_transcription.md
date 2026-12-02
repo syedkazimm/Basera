@@ -125,6 +125,7 @@ Rule used everywhere: the ERD marks only `grow_profile_id` as nullable, so
 | phone | phone | varchar(20) | may be empty |
 | (not in ERD) | default_address | text | may be empty; database default '' (D17) |
 | (not in ERD) | default_city | varchar(60) | may be empty; database default '' (D17) |
+| (not in ERD) | region_id | bigint NULL | FK to `catalog_region`; the customer's saved region (D18) |
 | role | role | varchar(10) | CHECK in ('CUSTOMER','SELLER','ADMIN'); default CUSTOMER |
 | is_active | is_active | boolean | default true |
 | date_joined | date_joined | timestamptz | default now |
@@ -133,8 +134,9 @@ Rule used everywhere: the ERD marks only `grow_profile_id` as nullable, so
 | (not in ERD) | is_superuser | boolean | required by `PermissionsMixin` |
 | (not in ERD) | tables `accounts_user_groups`, `accounts_user_user_permissions` | | required by `PermissionsMixin` (admin permissions) |
 
-**catalog_region**: name varchar(100) UNIQUE; description text (may be empty);
-climate_zone varchar(100) (may be empty).
+**catalog_region**: name varchar(100) UNIQUE, also unique in any letter case
+(index on `LOWER(name)`); description text (may be empty); climate_zone
+varchar(100) (may be empty).
 
 **catalog_plantspecies**
 | Column | Type | Constraints / default |
@@ -194,7 +196,9 @@ referenced row with raw SQL is rejected by PostgreSQL.
 |---|---|---|
 | GrowProfile.user | CASCADE | profiles are private to their user |
 | GrowProfile.region | PROTECT | Region is reference data; don't delete one that is in use |
-| SpeciesRegion.species / .region | CASCADE | a link row means nothing without both ends |
+| SpeciesRegion.species | CASCADE | a link row means nothing once its plant is gone |
+| SpeciesRegion.region | PROTECT | a region that plants are native to can't be deleted (US-17) |
+| User.region | PROTECT | a region a customer has saved can't be deleted |
 | PlantSpecies.seller | PROTECT | listings may be in orders; deactivate the seller (`is_active`) instead of deleting |
 | CartItem.user | CASCADE | cart belongs to the user |
 | CartItem.species | CASCADE | a removed listing just leaves the cart |
@@ -282,3 +286,6 @@ Every FK column has an index (Django adds them automatically).
   keep their own copy, so editing the profile never changes a placed order. Both have
   a database default, so code written before them can still insert users. The
   Pakistani phone format is checked by `ProfileForm`, not by the database.
+- **D18. Saved region on the user.** A customer with no `region` is warned once per
+  log in on the way from the cart to checkout, and may save one there. It is optional
+  and never blocks an order.

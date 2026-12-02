@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     'growprofiles',
     'matching',
     'orders',
+    'notifications',
 ]
 
 MIDDLEWARE = [
@@ -90,6 +91,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Signed-in pages are never cached, so Back after logging out can't show them.
+    'accounts.middleware.NoCacheWhenSignedInMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -107,6 +110,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'orders.context_processors.cart',
+                'notifications.context_processors.bell',
             ],
         },
     },
@@ -244,6 +248,11 @@ else:
         },
     }
     DEFAULT_FROM_EMAIL = 'Basera <no-reply@basera.local>'
+
+# The site's own address, for links in emails sent outside a page visit (for example
+# a low stock alert after an order). SITE_URL="https://basera.example.com" in .env; on
+# Render it defaults to the service's address.
+SITE_URL = (os.environ.get('SITE_URL') or (f'https://{RENDER_HOST}' if RENDER_HOST else 'http://127.0.0.1:8000')).rstrip('/')
 
 
 # HTTPS and cookie safety. Only when DEBUG is off, so local http://127.0.0.1 keeps working.

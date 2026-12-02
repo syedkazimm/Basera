@@ -1,4 +1,4 @@
-{% load static %}{# One ranked match. Needs: m (matching.services.Match), forloop.counter, viewer. #}
+{% load static %}{# One ranked match. Needs: m (matching.services.Match), viewer. #}
 {% with species=m.species %}
 <li class="bt-match bt-panel">
   <a class="bt-match__photo" href="{% url 'species_detail' species.pk %}" tabindex="-1" aria-hidden="true">
@@ -6,7 +6,7 @@
       <img src="{% static 'catalog/img/placeholder.svg' %}" alt="" loading="lazy">{% endif %}
   </a>
   <div class="bt-match__body">
-    <p class="bt-match__rank">#{{ forloop.counter }}</p>
+    <p class="bt-match__rank">#{{ m.rank }}</p>
     <h3 class="bt-match__name"><a href="{% url 'species_detail' species.pk %}">{{ species.common_name }}</a>
       <span class="bt-tag bt-tag--inline">Native</span>
       {% if not m.in_stock %}<span class="bt-tag bt-tag--inline bt-tag--red">Out of stock</span>{% endif %}</h3>
@@ -33,6 +33,7 @@
             hx-post="{% url 'cart_add' species.pk %}" hx-swap="none" hx-disabled-elt="find button">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="grow_profile" value="{{ profile.pk }}">
         <button class="bt-btn" type="submit">Add to cart</button>
       </form>
       {% endif %}

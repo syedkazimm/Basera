@@ -31,9 +31,10 @@ the `basera_app` role is allowed to create the test database).
 |---|---|
 | Settings (reads `.env`) / root URLs | `basera_site/settings.py`, `basera_site/urls.py` |
 | Users, login, sign-up, password reset | `accounts/` (`models.py`, `forms.py`, `views.py`, `urls.py`) |
-| Regions, plant species (listings), species ↔ regions | `catalog/` |
+| Regions (ecological zones), cities, plant species (listings), species ↔ regions | `catalog/` (city list in `seed_data.py`) |
 | Grow profiles | `growprofiles/` |
 | Cart items, orders, order items | `orders/` |
+| Low stock alerts: seller settings, the bell, the alert email | `notifications/` (`low_stock.py` has the alert rules) |
 | Database docs: ERD transcription, generated `schema.sql`, setup script | `docs/database/` |
 | Going live (Render): `render.yaml`, `build.sh`, settings read from env vars, guide | `docs/deployment/README.md` |
 | Test cases (PDF, rebuilt from the real test run) | `docs/testing/` |
@@ -42,8 +43,8 @@ the `basera_app` role is allowed to create the test database).
 | Show/Hide password script (reusable) | `accounts/static/accounts/js/password-toggle.js` |
 | Scroll parallax + button loading state | `accounts/static/accounts/js/basera.js` |
 | Background illustration | `accounts/static/accounts/img/background.jpg` |
-| Seller listing pages: Add a plant (US-13), Edit / Remove (US-14) | `catalog/seller_views.py`, `catalog/forms.py`, `catalog/templates/catalog/listing_form.html`, `remove_listing.html` |
-| Tests | `accounts/tests.py`, `accounts/test_views.py`, `catalog/tests.py`, `catalog/test_listings.py`, `orders/tests.py` |
+| Seller listing pages: My plants (US-16), stock - / + and For sale (US-15), Add a plant (US-13), Edit / Remove (US-14) | `catalog/seller_views.py`, `catalog/forms.py`, `catalog/templates/catalog/listing_form.html`, `remove_listing.html` |
+| Tests | `accounts/tests.py`, `accounts/test_views.py`, `catalog/tests.py`, `catalog/test_listings.py`, `catalog/test_my_listings.py`, `catalog/test_stock.py`, `catalog/test_cities.py`, `notifications/tests.py`, `orders/tests.py` |
 
 **Every new page should `{% extends "accounts/base.html" %}`** so it gets the
 same fonts, background, header, footer and motion. Use the `basera-*` classes and
@@ -51,9 +52,11 @@ CSS variables in `basera.css`; don't hard-code colours or fonts in templates.
 
 URL names: `login` (/), `logout` (POST only), `signup`, `forgot_password`,
 `password_reset_confirm` (the emailed link), `home` (login required), `privacy`,
-`terms`, `help`, `listing_add` (/seller/plants/add/, sellers only),
+`terms`, `help`, `seller_listings` (/seller/listings/, the seller's My plants page with
+search and an Active / Inactive filter), `listing_add` (/seller/plants/add/, sellers only),
 `listing_edit` and `listing_remove` (/seller/plants/<id>/edit/ and /remove/, owner only;
-another seller gets 403). `home` is a placeholder (`accounts/templates/accounts/home.html`)
+another seller gets 403), `listing_stock` and `listing_for_sale` (POST only: the - / + buttons
+and the For sale switch on My plants), `notification_settings` (/seller/notifications/). `home` is a placeholder (`accounts/templates/accounts/home.html`)
 until the real Home page is built; `privacy`, `terms` and `help` use
 `placeholder.html`.
 
@@ -85,6 +88,17 @@ until the real Home page is built; `privacy`, `terms` and `help` use
   `PlantSpecies.objects.not_removed()`. A listing's price must be more than Rs 0. Order
   lines copy the plant's name (`species_name`) and price (`unit_price`) when the order
   is placed, so edits never change past orders.
+- **Low stock alerts:** after anything changes a listing's stock (an order, the - / + buttons,
+  the edit form), call `notifications.low_stock.check_low_stock([ids])`. It alerts once when
+  stock drops below the seller's level (default 5, 1 to 50, set on the Notifications page),
+  stays quiet while it stays low (`PlantSpecies.low_stock_alerted`), and re-arms when stock
+  is back at or above the level. Alerts go by email and/or the bell in the seller header, as
+  the seller chose; removed and paused plants never alert. Email links use `SITE_URL`.
+- **Regions and cities:** the five `Region`s are ecological zones that matching uses. People
+  never pick a zone: grow profiles and the checkout prompt ask for a `City` ("Where is your
+  garden?"), and the city decides the zone (`city.region`), shown as "Rawalpindi · Potohar Plateau".
+  48 cities are seeded (`seed_catalog`, or migration `catalog.0008` for existing databases).
+  Sellers still tick zones, each shown with example cities. A city or zone in use can't be deleted.
 - **Database rules:** stock, prices and totals can't be negative, quantities are
   at least 1, and duplicate cart/order lines are rejected. Schema changes go
   through migrations (`makemigrations`, then `migrate`); never edit an applied

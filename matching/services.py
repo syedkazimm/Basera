@@ -55,6 +55,7 @@ class Match:
     species: PlantSpecies
     score: int
     criteria: list = field(default_factory=list)
+    rank: int = 0  # place in the score order, kept when the list is filtered or re-sorted (US-11)
 
     @property
     def in_stock(self):
@@ -183,6 +184,8 @@ def rank(profile):
         criteria = score_species(profile, species)
         matches.append(Match(species=species, score=round(sum(c.points for c in criteria)), criteria=criteria))
     matches.sort(key=lambda m: (-m.score, m.species.common_name.lower()))
+    for place, match in enumerate(matches, start=1):
+        match.rank = place
     return matches
 
 

@@ -48,6 +48,12 @@ class Order(models.Model):
     class PaymentMethod(models.TextChoices):
         COD = "COD", "Cash on Delivery"
 
+    FLOW = {
+        Status.PENDING.value: Status.CONFIRMED.value,
+        Status.CONFIRMED.value: Status.SHIPPED.value,
+        Status.SHIPPED.value: Status.DELIVERED.value,
+    }
+
     # PROTECT: orders are business records; a user with orders cannot be
     # hard-deleted (deactivate with is_active instead).
     user = models.ForeignKey(
@@ -78,8 +84,20 @@ class Order(models.Model):
             models.CheckConstraint(condition=models.Q(total_amount__gte=0), name="orders_order_total_amount_gte_0"),
         ]
 
+    @property
+    def number(self):
+        return f"BSR-{self.pk:06d}"
+
+    @property
+    def can_cancel(self):
+        return self.status == self.Status.PENDING
+
+    @property
+    def next_status(self):
+        return self.FLOW.get(self.status)
+
     def __str__(self):
-        return f"Order #{self.pk} ({self.user})"
+        return f"Order {self.number} ({self.user})"
 
 
 class OrderItem(models.Model):

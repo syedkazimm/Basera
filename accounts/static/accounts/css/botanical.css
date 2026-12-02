@@ -22,6 +22,7 @@
   --bt-orange: #e8873a;
   --bt-coral: #d9573f;
   --bt-coral-tint: #fbe3dc;
+  --bt-error-deep: #8a2f1c; /* error text; also where white or small text needs contrast */
   --bt-danger: #c42525;
   --bt-danger-deep: #a51d1d;
 
@@ -107,7 +108,7 @@ h1, h2, h3 {
 
 .bt-header__panel { display: flex; align-items: center; flex: 1; gap: 40px; }
 
-.bt-nav { display: flex; gap: 32px; flex-wrap: wrap; }
+.bt-nav { display: flex; gap: 32px; flex-wrap: wrap; white-space: nowrap; }
 .bt-nav a {
   color: var(--bt-forest);
   font-weight: 700;
@@ -151,7 +152,7 @@ h1, h2, h3 {
   border: 0; background: none; cursor: pointer; padding: 10px 4px;
   font: inherit; font-weight: 700; font-size: 15px; color: var(--bt-forest);
   text-decoration: underline; text-underline-offset: 4px;
-  min-height: 44px; display: inline-flex; align-items: center;
+  min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap;
 }
 
 /* ---------- Buttons ---------- */
@@ -691,7 +692,6 @@ h1, h2, h3 {
   .bt-regions li { grid-template-columns: 110px 1fr 32px; }
   .bt-attention li { grid-template-columns: 44px 1fr; }
   .bt-attention li .bt-arrow-link { grid-column: 2; }
-  .bt-header--over .bt-header__panel { background: var(--bt-forest); padding: 16px; border-radius: 12px; }
   .bt-account-menu { flex-wrap: wrap; border-radius: 16px; }
 }
 
@@ -780,6 +780,8 @@ h1, h2, h3 {
 .bt-confirm p { margin: 14px 0 0; line-height: 27px; }
 .bt-confirm__actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
 .bt-confirm__actions .bt-btn { min-height: 46px; min-width: 150px; font-size: 16px; }
+.bt-confirm__field { margin-top: 14px; }
+.bt-confirm__field .bt-input { min-height: 45px; }
 @media (max-width: 1200px) {
   .bt-profile { flex-wrap: wrap; }
   .bt-profile__actions { flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 150px)); }
@@ -852,6 +854,23 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 .bt-reason--no-match .bt-reason__icon { color: #a93a25; }
 .bt-reason--no-match { color: var(--bt-muted); }
 .bt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* US-11: filter and sort controls above the shortlist */
+.bt-filters { display: grid; gap: 16px; margin-bottom: 26px; padding: 20px 24px; border: 1px solid var(--bt-line); border-radius: 20px; background: var(--bt-card); }
+.bt-filters__form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 16px; align-items: start; }
+.bt-filters__form .bt-input { width: 100%; padding-left: 20px; }
+/* the button lines up with the inputs, under the labels, even when an error shows */
+.bt-filters__apply { min-width: 150px; margin-top: 33px; }
+.bt-spinner { display: none; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bt-spin 700ms linear infinite; }
+.bt-spinner.htmx-request { display: inline-block; }
+@keyframes bt-spin { to { transform: rotate(360deg); } }
+.bt-filters__active { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; }
+.bt-filters__active ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.bt-filterchip { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 1px solid var(--bt-sage); border-radius: 999px; background: var(--bt-sage-tint); color: var(--bt-forest); font-weight: 700; text-decoration: none; }
+.bt-filterchip:hover { border-color: var(--bt-forest); }
+.bt-filters__clear { display: inline-flex; align-items: center; min-height: 44px; color: var(--bt-forest); font-weight: 700; }
+.bt-shortlist .bt-notice { margin: 0; }
+@media (max-width: 1100px) { .bt-filters__form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bt-filters__apply { grid-column: 1 / -1; justify-self: start; margin-top: 0; } }
+@media (max-width: 700px) { .bt-filters { padding: 16px; } .bt-filters__form { grid-template-columns: minmax(0, 1fr); } .bt-filters__apply { justify-self: stretch; } }
 .bt-nofit { display: grid; gap: 14px; margin-bottom: 36px; padding: 28px; }
 .bt-nofit p { margin: 0; }
 .bt-relax { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
@@ -877,10 +896,19 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
   .bt-detail { gap: 36px; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); }
 }
 
-@media (max-width: 900px) {
-  .bt-header__inner { min-height: 72px; gap: 12px; flex-wrap: wrap; }
-  .bt-brand__name { font-size: 34px; line-height: 36px; }
-  .bt-brand__tagline { font-size: 10px; line-height: 14px; }
+/* The header needs about 1280px for its one row (customers have the most links).
+   Narrower than that, including a zoomed-in laptop, it folds into the menu button
+   rather than wrapping. Between 1280 and 1500px the one row is tightened. */
+@media (min-width: 1280px) and (max-width: 1499px) {
+  .bt-header__inner, .bt-header__panel { gap: 24px; }
+  .bt-nav { gap: 22px; }
+  .bt-header__tools { gap: 10px; }
+  .bt-search { width: 200px; }
+}
+
+@media (max-width: 1279px) {
+  .bt-header__inner { min-height: 72px; padding-top: 8px; padding-bottom: 8px; gap: 12px; flex-wrap: wrap; }
+  .bt-bell__panel { right: auto; left: 0; }
   .bt-menu-toggle { display: inline-flex; }
   .bt-header__panel { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 16px; padding: 4px 0 20px; }
   .bt-header__panel.is-open { display: flex; }
@@ -888,6 +916,12 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
   .bt-nav a { padding: 12px 0; }
   .bt-header__tools { margin-left: 0; flex-wrap: wrap; }
   .bt-search { width: 100%; }
+  .bt-header--over .bt-header__panel { background: var(--bt-forest); padding: 16px; border-radius: 12px; }
+}
+
+@media (max-width: 900px) {
+  .bt-brand__name { font-size: 34px; line-height: 36px; }
+  .bt-brand__tagline { font-size: 10px; line-height: 14px; }
   .bt-band { min-height: 176px; background:
     linear-gradient(90deg, var(--bt-bg) 0, var(--bt-bg) 40%, rgba(251, 243, 225, 0.5) 52%, rgba(251, 243, 225, 0) 64%),
     url("../img/botanical-band.jpg") right center / auto 100% no-repeat, var(--bt-bg); }
@@ -956,14 +990,178 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 .bt-remove-box p { margin: 0; font-size: 15px; color: var(--bt-muted); }
 
 .bt-confirm-wrap { display: grid; place-items: center; padding-top: 8px; }
-.bt-confirm {
+.bt-confirm-wrap .bt-confirm {
   width: 100%; max-width: 460px; padding: 28px; display: grid; gap: 14px;
   border-radius: var(--bt-radius); background: var(--bt-card); box-shadow: 0 20px 50px -20px rgba(35, 57, 45, 0.45);
 }
-.bt-confirm h2 { font-size: 28px; }
-.bt-confirm p { margin: 0; line-height: 1.6; }
-.bt-confirm .bt-actions { margin-top: 6px; }
+.bt-confirm-wrap .bt-confirm h2 { font-size: 28px; }
+.bt-confirm-wrap .bt-confirm p { margin: 0; line-height: 1.6; }
+.bt-confirm-wrap .bt-confirm .bt-actions { margin-top: 6px; }
 
 @media (max-width: 700px) {
   .bt-listing-row { grid-template-columns: 1fr; }
 }
+
+/* ---------- My plants (US-16) ---------- */
+
+.bt-listings-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.bt-listings-search { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.bt-listings-search .bt-input--pill { width: min(100%, 408px); min-height: 46px; }
+.bt-listing-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.bt-listing-filter {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
+  border: 1px solid var(--bt-line); border-radius: 99px; background: var(--bt-card);
+  color: var(--bt-forest); font-weight: 700; text-decoration: none;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out;
+}
+.bt-listing-filter:hover { border-color: var(--bt-line-strong); }
+.bt-listing-filter.is-current { border: 2px solid var(--bt-forest); padding: 0 17px; background: var(--bt-sage-tint); }
+.bt-listings-search__go { min-height: 44px; }
+
+.bt-listings__title { font-size: 24px; }
+.bt-listings .bt-panel__head { padding: 20px 24px 14px; }
+.bt-listings .bt-panel__head p { margin: 0; }
+.bt-listings__table td { vertical-align: middle; padding-top: 12px; padding-bottom: 12px; }
+.bt-listings__plant { display: flex; align-items: center; gap: 14px; min-height: 44px; text-decoration: none; }
+.bt-listings__plant img { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: var(--bt-sage-tint); flex: none; }
+.bt-listings__plant strong { display: block; font-size: 16px; }
+.bt-listings__plant:hover strong { text-decoration: underline; }
+.bt-listings__sci { display: block; font-size: 13px; color: var(--bt-muted); }
+.bt-listings__actions { text-align: right; white-space: nowrap; }
+.bt-listings__actions a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 18px; font-weight: 700; color: var(--bt-forest); text-underline-offset: 3px; }
+.bt-listings__actions .bt-listings__remove { color: #a93a25; }
+.bt-status--out { background: var(--bt-coral-tint); color: #a93a25; }
+.bt-listings .bt-status { white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .bt-listings-search .bt-input--pill { width: 100%; }
+  .bt-listings-toolbar > .bt-btn { width: 100%; }
+  /* On a phone each plant is a small card: name on top, then price, stock and status, then the links. */
+  .bt-listings__table thead { display: none; }
+  .bt-listings__table, .bt-listings__table tbody { display: block; }
+  .bt-listings__table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; padding: 14px 20px; border-bottom: 1px solid var(--bt-line); }
+  .bt-listings__table tbody tr:last-child { border-bottom: 0; }
+  .bt-listings__table td { display: block; padding: 0; border: 0; }
+  .bt-listings__table td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bt-muted); }
+  .bt-listings__table .bt-listings__cell-plant, .bt-listings__table .bt-listings__actions { grid-column: 1 / -1; }
+  .bt-listings__actions { text-align: left; }
+  .bt-listings__actions a { margin: 0 18px 0 0; }
+}
+
+/* ---------- Stock and For sale on My plants (US-15) ---------- */
+
+.bt-stepper { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px; border-radius: 10px; background: var(--bt-sand); }
+.bt-stepper button {
+  width: 44px; height: 44px; display: grid; place-items: center; padding: 0;
+  border: 0; border-radius: 10px; background: transparent; color: var(--bt-forest);
+  font: inherit; font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+.bt-stepper button:hover:not(:disabled) { background: var(--bt-sage-tint); }
+.bt-stepper button:disabled { opacity: 0.35; cursor: not-allowed; }
+.bt-stepper__value { min-width: 32px; text-align: center; font-weight: 700; color: var(--bt-forest); }
+.bt-status--low { background: var(--bt-coral-tint); color: var(--bt-forest); }
+
+.bt-toggle {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0;
+  border: 0; background: none; color: var(--bt-forest); font: inherit; cursor: pointer;
+}
+.bt-toggle__track {
+  position: relative; width: 44px; height: 26px; border-radius: 99px;
+  background: var(--bt-line); transition: background-color 150ms ease-out;
+}
+.bt-toggle__track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 150ms ease-out;
+}
+.bt-toggle[aria-checked="true"] .bt-toggle__track { background: var(--bt-forest); }
+.bt-toggle[aria-checked="true"] .bt-toggle__track::after { transform: translateX(18px); }
+.bt-toggle:disabled { opacity: 0.6; cursor: wait; }
+
+.bt-lowstock { margin-bottom: 20px; }
+.bt-lowstock a { font-weight: 700; margin-left: 4px; }
+.bt-listings__info { margin: 24px 0 0; }
+
+/* ---------- Low stock alerts: the bell (seller header) and the settings page ---------- */
+
+.bt-bell { position: relative; }
+.bt-bell__button {
+  position: relative; display: grid; place-items: center; width: 44px; height: 44px;
+  list-style: none; cursor: pointer; color: var(--bt-forest); border-radius: 50%;
+}
+.bt-bell__button::-webkit-details-marker { display: none; }
+.bt-bell__button:hover { background: var(--bt-sage-tint); }
+.bt-bell__count {
+  position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 99px; background: var(--bt-error-deep); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+.bt-bell__panel {
+  position: absolute; right: -8px; top: calc(100% + 8px); z-index: 30; width: min(370px, calc(100vw - 32px));
+  padding: 18px 0 14px; border: 1px solid var(--bt-line); border-radius: var(--bt-radius);
+  background: var(--bt-card); box-shadow: 0 18px 40px -18px rgba(35, 57, 45, 0.45);
+}
+.bt-bell__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px 10px; }
+.bt-bell__head h2 { font-size: 20px; }
+.bt-bell__head form { margin: 0; }
+.bt-bell__head .bt-link-button { font-size: 14px; }
+.bt-bell__list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; }
+.bt-bell__item { display: grid; grid-template-columns: 8px 1fr; gap: 12px; padding: 12px 20px; }
+.bt-bell__item.is-unread { background: var(--bt-sand); }
+.bt-bell__dot { width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--bt-line); }
+.bt-bell__item.is-unread .bt-bell__dot { background: var(--bt-coral); }
+.bt-bell__item p { margin: 0; }
+.bt-bell__title { font-weight: 700; color: var(--bt-forest); }
+.bt-bell__text { font-size: 14px; }
+.bt-bell__link { display: inline-block; padding: 4px 0; font-size: 14px; font-weight: 700; color: var(--bt-forest); }
+.bt-bell__time { font-size: 12px; color: var(--bt-muted); }
+.bt-bell__empty { margin: 0; padding: 8px 20px 12px; font-size: 14px; color: var(--bt-muted); }
+.bt-bell__settings { display: inline-flex; align-items: center; min-height: 44px; margin: 4px 20px 0; font-size: 14px; font-weight: 700; color: var(--bt-forest); }
+
+.bt-switch-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px;
+  border: 1px solid var(--bt-line); border-radius: var(--bt-radius); background: var(--bt-card); cursor: pointer;
+}
+.bt-switch-row strong { display: block; color: var(--bt-forest); }
+.bt-switch-row__hint { display: block; font-size: 14px; color: var(--bt-muted); }
+.bt-switch {
+  appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0;
+  border-radius: 99px; background: var(--bt-line); cursor: pointer; transition: background-color 150ms ease-out;
+}
+.bt-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 150ms ease-out;
+}
+.bt-switch:checked { background: var(--bt-forest); }
+.bt-switch:checked::after { transform: translateX(18px); }
+
+@media (max-width: 700px) {
+  .bt-listings__table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bt-bell__panel { position: fixed; left: 16px; right: 16px; top: 72px; width: auto; }
+}
+
+/* Text pages (About, Help, Privacy, Terms, Packing guide). */
+.bt-prose { max-width: 760px; color: var(--bt-body); }
+.bt-prose h2 { margin: 36px 0 10px; font-size: 28px; color: var(--bt-forest); }
+.bt-prose h2:first-child { margin-top: 0; }
+.bt-prose h3 { margin: 20px 0 4px; font-size: 18px; color: var(--bt-forest); }
+.bt-prose p, .bt-prose ul, .bt-prose ol { margin: 0 0 12px; }
+.bt-prose li { margin-bottom: 6px; }
+.bt-prose a:not(.bt-btn) { color: var(--bt-forest); }
+
+/* Even spacing between the blocks of a report page (Earnings, admin pages). */
+.bt-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.bt-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.bt-filterbar input { width: min(100%, 360px); }
+@media (min-width: 992px) { .bt-tiles--five { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* ---------- Cities under each zone (regions by city) ---------- */
+.bt-pill-choice__hint { display: block; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--bt-muted); }
+.bt-pills .bt-pill-choice:has(.bt-pill-choice__hint) { min-height: 58px; padding-top: 6px; padding-bottom: 6px; }
+
+/* A message with an Undo button (removed plant or cart line). */
+.bt-notice--undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.bt-notice--undo form { margin: 0; }
+/* Type-to-search above the city drop-down; shown only when JavaScript runs. */
+.bt-citysearch[hidden] { display: none; }
+.bt-citysearch { display: grid; gap: 6px; }

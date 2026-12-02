@@ -10,6 +10,8 @@ import re
 
 from django import forms
 
+from catalog.models import City, cities_by_province
+
 from .models import Order
 
 
@@ -70,3 +72,20 @@ class CheckoutForm(forms.Form):
                 "Enter a Pakistani mobile number, like 0300 1234567 or +92 300 1234567."
             )
         return normalise_mobile(value)
+
+
+class RegionForm(forms.Form):
+    """The city (and so the region) a customer saves from the one-time warning before checkout."""
+
+    city = forms.ModelChoiceField(
+        queryset=City.objects.select_related("region"),
+        label="Your city",
+        empty_label="Choose your city",
+        error_messages={
+            "required": "Choose your city to save, or continue without it.",
+            "invalid_choice": "Choose a city from the list.",
+        },
+    )
+
+    def city_groups(self):
+        return cities_by_province()

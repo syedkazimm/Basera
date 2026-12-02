@@ -1,0 +1,35 @@
+{% extends "accounts/site_base.html" %}
+
+{% block title %}Packing guide{% endblock %}
+{% block header %}{% include "accounts/includes/role_header.html" with role_label="Seller" %}{% endblock %}
+
+{% block content %}
+<div class="bt-container">
+  <div class="bt-prose">
+    <h2>Before you pack</h2>
+    <ul>
+      <li>Check the order: the plant, the quantity and the delivery details.</li>
+      <li>Choose healthy plants with no pests or broken stems.</li>
+      <li>Water the day before, so the soil is damp but not dripping.</li>
+    </ul>
+
+    <h2>Packing</h2>
+    <ol>
+      <li>Wrap the pot and cover the soil so it cannot spill.</li>
+      <li>Support tall stems with a stick and a soft tie.</li>
+      <li>Stand the plant upright in a firm box with air holes.</li>
+      <li>Fill gaps with paper so the pot cannot move.</li>
+      <li>Mark the box "Live plant" and "This way up", and write the order number on it.</li>
+    </ol>
+
+    <h2>Delivery</h2>
+    <ul>
+      <li>Send early in the week and avoid the hottest part of the day.</li>
+      <li>Keep boxes out of direct sun and closed, hot vehicles.</li>
+      <li>Collect the cash shown on the order and mark it Delivered.</li>
+    </ul>
+
+    <p><a class="bt-btn" href="{% url 'seller_orders' %}">Go to orders</a></p>
+  </div>
+</div>
+{% endblock %}

@@ -112,3 +112,71 @@
     }
   });
 })();
+
+// 5. Match filters (US-11). The controls are replaced along with the shortlist,
+//    so if the one that was used has gone, focus moves to the new result count.
+(function () {
+  document.addEventListener("htmx:afterSettle", function (event) {
+    var target = event.detail && event.detail.target;
+    if (!target || target.id !== "match-shortlist" || document.activeElement !== document.body) return;
+    var heading = document.getElementById("shortlist-title");
+    if (heading) heading.focus({ preventScroll: true });
+  });
+})();
+
+// 4. Back after logging out: a browser may restore a signed-in page from memory
+//    without asking the server (the back/forward cache). Reload it instead, so the
+//    server can send a logged-out visitor to the log in page. The pages are also
+//    sent with Cache-Control: no-store (accounts/middleware.py).
+window.addEventListener("pageshow", function (event) {
+  if (event.persisted && document.body.hasAttribute("data-signed-in")) {
+    window.location.reload();
+  }
+});
+
+// 6. City search: typing narrows the "Where is your garden?" drop-down by city,
+//    zone or province. Options are rebuilt (Safari can't hide them), and the one
+//    already chosen always stays, so searching never silently changes it.
+(function () {
+  var originals = new WeakMap();
+
+  function reveal() {
+    document.querySelectorAll("[data-city-search][hidden]").forEach(function (box) { box.hidden = false; });
+  }
+
+  function filter(box, term) {
+    var select = document.getElementById(box.getAttribute("data-city-search"));
+    if (!select) return;
+    if (!originals.has(select)) originals.set(select, Array.prototype.slice.call(select.children));
+    var chosen = select.value;
+    var needle = term.trim().toLowerCase();
+    var found = 0;
+    select.textContent = "";
+    originals.get(select).forEach(function (node) {
+      if (node.tagName !== "OPTGROUP") { select.appendChild(node); return; }
+      var group = node.cloneNode(false);
+      var groupMatches = node.label.toLowerCase().indexOf(needle) !== -1;
+      Array.prototype.forEach.call(node.children, function (option) {
+        var matches = groupMatches || option.text.toLowerCase().indexOf(needle) !== -1;
+        if (matches) found += 1;
+        if (matches || option.value === chosen) group.appendChild(option.cloneNode(true));
+      });
+      if (group.children.length) select.appendChild(group);
+    });
+    select.value = chosen;
+    box.querySelector("p").textContent = !needle ? "" :
+      found === 0 ? "No city matches. Try a nearby city." :
+      found + (found === 1 ? " city matches." : " cities match.") + " Choose below.";
+  }
+
+  document.addEventListener("input", function (event) {
+    var box = event.target.closest && event.target.closest("[data-city-search]");
+    if (box) filter(box, event.target.value);
+  });
+  // Enter in the search box must not submit the whole form.
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && event.target.closest && event.target.closest("[data-city-search]")) event.preventDefault();
+  });
+  document.addEventListener("htmx:afterSettle", reveal);
+  reveal();
+})();

@@ -36,7 +36,7 @@ def catalogue(request):
 def species_detail(request, pk):
     """US-12 and US-10: one species. Inactive or missing species give a 404."""
     species = get_object_or_404(visible_species().select_related("seller"), pk=pk)
-    regions = list(species.regions.all())
+    regions = list(species.regions.prefetch_related("cities"))
     # "You may also like" (or, for an invasive plant, "Native alternatives"):
     # other native, non-invasive species from the same regions.
     related = (

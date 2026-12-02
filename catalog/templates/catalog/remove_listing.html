@@ -13,11 +13,11 @@
   <section class="bt-confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <h2 id="confirm-title">Remove {{ listing.common_name }}?</h2>
     <p id="confirm-text">Buyers will no longer see it in the catalogue or in their matches. Past orders keep its name and the price paid.</p>
-    <p>This can’t be undone from the site. To sell it again, add it as a new plant.</p>
+    <p>Changed your mind? Press Undo on the message shown straight after removing.</p>
     <form class="bt-actions" method="post" action="{% url 'listing_remove' listing.pk %}">
       {% csrf_token %}
       <button class="bt-btn bt-btn--danger" type="submit">Remove listing</button>
-      <a class="bt-btn bt-btn--outline" href="{% url 'listing_edit' listing.pk %}" autofocus>Keep it</a>
+      <a class="bt-btn bt-btn--outline" href="{% url 'seller_listings' %}" autofocus>Keep it</a>
     </form>
   </section>
 </div>

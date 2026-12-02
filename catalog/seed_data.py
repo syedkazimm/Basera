@@ -20,6 +20,41 @@ REGIONS = {
     "BU": ("Balochistan Uplands", "Dry, rocky uplands of Balochistan.", "Arid highland"),
 }
 
+# Cities and districts people know, by zone (the zone behind the city is what
+# matching uses). Order inside each zone = how well known it is, so the first
+# few are the "example" cities shown next to the zone.
+# Judgement calls: Peshawar, Mardan and Nowshera sit with Potohar Plateau (closest
+# climate); Thar (Mithi, Umerkot) with Sindh Indus Plains and Cholistan
+# (Bahawalnagar) with Punjab Plains. The Makran coast (Gwadar, Turbat) is left out
+# until there is a coastal zone; people there pick the nearest city.
+CITIES = {
+    "PP": [
+        ("Lahore", "PUNJAB"), ("Faisalabad", "PUNJAB"), ("Multan", "PUNJAB"), ("Gujranwala", "PUNJAB"),
+        ("Sialkot", "PUNJAB"), ("Bahawalpur", "PUNJAB"), ("Sargodha", "PUNJAB"), ("Sahiwal", "PUNJAB"),
+        ("Gujrat", "PUNJAB"), ("Sheikhupura", "PUNJAB"), ("Kasur", "PUNJAB"), ("Jhang", "PUNJAB"),
+        ("Okara", "PUNJAB"), ("Rahim Yar Khan", "PUNJAB"), ("Dera Ghazi Khan", "PUNJAB"),
+        ("Bahawalnagar", "PUNJAB"),
+    ],
+    "PO": [
+        ("Islamabad", "ISLAMABAD"), ("Rawalpindi", "PUNJAB"), ("Peshawar", "KP"), ("Jhelum", "PUNJAB"),
+        ("Attock", "PUNJAB"), ("Chakwal", "PUNJAB"), ("Taxila", "PUNJAB"), ("Mardan", "KP"),
+        ("Nowshera", "KP"),
+    ],
+    "SI": [
+        ("Karachi", "SINDH"), ("Hyderabad", "SINDH"), ("Sukkur", "SINDH"), ("Larkana", "SINDH"),
+        ("Nawabshah", "SINDH"), ("Mirpur Khas", "SINDH"), ("Thatta", "SINDH"), ("Mithi", "SINDH"),
+        ("Umerkot", "SINDH"),
+    ],
+    "NH": [
+        ("Abbottabad", "KP"), ("Murree", "PUNJAB"), ("Swat (Mingora)", "KP"), ("Gilgit", "GB"),
+        ("Skardu", "GB"), ("Muzaffarabad", "AJK"), ("Mansehra", "KP"), ("Chitral", "KP"),
+    ],
+    "BU": [
+        ("Quetta", "BALOCHISTAN"), ("Ziarat", "BALOCHISTAN"), ("Khuzdar", "BALOCHISTAN"),
+        ("Zhob", "BALOCHISTAN"), ("Loralai", "BALOCHISTAN"), ("Kalat", "BALOCHISTAN"),
+    ],
+}
+
 B = "OUTDOOR"
 BOTH = "BOTH"
 

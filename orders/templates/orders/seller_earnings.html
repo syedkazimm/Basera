@@ -1,0 +1,48 @@
+{% extends "accounts/site_base.html" %}
+
+{% block title %}Earnings{% endblock %}
+{% block header %}{% include "accounts/includes/role_header.html" with role_label="Seller" %}{% endblock %}
+
+{% block content %}
+<div class="bt-container bt-stack">
+  <section class="bt-tiles" aria-label="Totals">
+    <article class="bt-tile"><h2>All sales</h2><p class="bt-tile__value">Rs {{ totals.all_time|floatformat:"0g" }}</p><p class="bt-tile__note">Cancelled orders left out</p></article>
+    <article class="bt-tile"><h2>Delivered</h2><p class="bt-tile__value">Rs {{ totals.delivered|floatformat:"0g" }}</p><p class="bt-tile__note">Paid on delivery</p></article>
+    <article class="bt-tile"><h2>Still to deliver</h2><p class="bt-tile__value">Rs {{ totals.on_the_way|floatformat:"0g" }}</p><p class="bt-tile__note">Pending, confirmed or shipped</p></article>
+    <article class="bt-tile"><h2>Plants sold</h2><p class="bt-tile__value">{{ totals.units|stringformat:"d" }}</p><p class="bt-tile__note">All time</p></article>
+  </section>
+
+  {% if months %}
+  <div class="bt-split bt-split--even">
+    <section class="bt-panel bt-panel--flush">
+      <header class="bt-panel__head"><h3>By month</h3></header>
+      <div class="bt-table-wrap">
+        <table class="bt-orders">
+          <thead><tr><th scope="col">Month</th><th scope="col">Plants</th><th scope="col">Sales</th></tr></thead>
+          <tbody>
+            {% for m in months %}<tr><td>{{ m.month|date:"F Y" }}</td><td>{{ m.units }}</td><td>Rs {{ m.total|floatformat:"0g" }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="bt-panel bt-panel--flush">
+      <header class="bt-panel__head"><h3>By plant</h3></header>
+      <div class="bt-table-wrap">
+        <table class="bt-orders">
+          <thead><tr><th scope="col">Plant</th><th scope="col">Sold</th><th scope="col">Sales</th></tr></thead>
+          <tbody>
+            {% for p in plants %}<tr><td>{{ p.species__common_name }}</td><td>{{ p.units }}</td><td>Rs {{ p.total|floatformat:"0g" }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  {% else %}
+  <div class="bt-empty-state">
+    <h3>No sales yet</h3>
+    <p>When customers order your plants, your earnings appear here.</p>
+    <a class="bt-btn" href="{% url 'seller_listings' %}">Go to My plants</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

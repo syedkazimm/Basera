@@ -1,0 +1,64 @@
+{% extends "accounts/site_base.html" %}
+
+{% block title %}Orders{% endblock %}
+{% block header %}{% include "accounts/includes/role_header.html" with role_label="Seller" %}{% endblock %}
+
+{% comment %}
+  US-25: the seller's orders. Each card lists only the seller's own plants and
+  one button that moves the order a single step forward.
+{% endcomment %}
+
+{% block content %}
+<div class="bt-container">
+  <nav class="bt-actions" aria-label="Filter orders">
+    {% for f in filters %}
+      <a class="bt-btn {% if f.current %}bt-btn--small{% else %}bt-btn--outline bt-btn--small{% endif %}"
+         href="{% url 'seller_orders' %}{% if f.key != 'all' %}?status={{ f.key }}{% endif %}"
+         {% if f.current %}aria-current="page"{% endif %}>{{ f.label }} ({{ f.count }})</a>
+    {% endfor %}
+  </nav>
+
+  {% for order in orders %}
+    <section class="bt-panel" aria-label="Order {{ order.number }}">
+      <p class="bt-eyebrow">{{ order.number }} &middot; {{ order.placed_at|date:"j M Y, g:i a" }}</p>
+      <h2 class="bt-section-title">{{ order.delivery_name }}</h2>
+      <p class="bt-muted">Status: <strong>{{ order.get_status_display }}</strong> &middot; Cash on Delivery</p>
+
+      <ul class="bt-cart__list" role="list">
+        {% for item in order.my_items %}
+          <li class="bt-cart-line">
+            <div class="bt-cart-line__body">
+              <p class="bt-cart-line__name">{{ item.species_name|default:item.species.common_name }} &times; {{ item.quantity }}</p>
+              <p class="bt-cart-line__meta">Rs {{ item.unit_price|floatformat:"0g" }} each</p>
+            </div>
+            <p class="bt-cart-line__total">Rs {{ item.total|floatformat:"0g" }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <div class="bt-split bt-split--even">
+        <p>{{ order.delivery_address }}<br>{{ order.city }}<br>{{ order.phone }}</p>
+        <p><strong>Your plants: Rs {{ order.my_total|floatformat:"0g" }}</strong><br>
+           <span class="bt-muted">Order total Rs {{ order.total_amount|floatformat:"0g" }}</span></p>
+      </div>
+
+      <div class="bt-actions">
+        {% if order.next_status %}
+          <form method="post" action="{% url 'advance_order' order.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="from_status" value="{{ order.status }}">
+            <input type="hidden" name="status" value="{{ status }}">
+            <button class="bt-btn" type="submit">Mark as {{ order.next_label }}</button>
+          </form>
+        {% elif order.status == 'CANCELLED' %}
+          <p class="bt-muted">Cancelled by the customer. It cannot move.</p>
+        {% else %}
+          <p class="bt-muted">Delivered. Nothing more to do.</p>
+        {% endif %}
+      </div>
+    </section>
+  {% empty %}
+    <p class="bt-empty">No orders here yet. When customers buy your plants, they appear on this page.</p>
+  {% endfor %}
+</div>
+{% endblock %}

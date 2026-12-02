@@ -157,8 +157,8 @@ class SpeciesDetailTests(TestCase):
 
 
 @FAST_HASHERS
-class LandingPlaceholderTests(TestCase):
-    def test_each_role_lands_on_its_own_placeholder_that_links_to_the_catalogue(self):
+class LandingTests(TestCase):
+    def test_each_role_lands_on_its_own_home_that_links_to_the_catalogue(self):
         cases = [
             (User.Role.CUSTOMER, "accounts/home_customer.html"),
             (User.Role.SELLER, "accounts/home_seller.html"),
@@ -172,14 +172,6 @@ class LandingPlaceholderTests(TestCase):
                 self.assertTemplateUsed(response, template)
                 self.assertContains(response, reverse("catalogue"))
                 self.client.logout()
-
-    def test_header_placeholder_pages_load(self):
-        # "cart" is no longer a placeholder: it is a real page that needs a login,
-        # covered by orders.test_cart_views.
-        for name in ("about", "seller_listings", "seller_orders",
-                     "seller_earnings", "seller_guide", "admin_users", "admin_reports", "admin_settings"):
-            with self.subTest(name=name):
-                self.assertEqual(self.client.get(reverse(name)).status_code, 200)
 
 
 @FAST_HASHERS

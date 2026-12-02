@@ -15,8 +15,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,800&family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,700;1,9..40,500&display=swap" rel="stylesheet">
   <link href="{% static 'accounts/css/botanical.css' %}" rel="stylesheet">
   <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  {% block head %}{% endblock %}
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% if user.is_authenticated %} data-signed-in{% endif %}>
   {% block header %}
   <header class="bt-header{% block header_class %}{% endblock %}">
     <div class="bt-header__inner">
@@ -35,6 +36,7 @@
           {% if user.is_authenticated and user.is_customer %}
             <a href="{% url 'grow_profiles' %}"{% if request.resolver_match.url_name == 'grow_profiles' %} class="is-active"{% endif %}>My Grow Profiles</a>
             <a href="{% url 'match_results' %}"{% if request.resolver_match.url_name == 'match_results' %} class="is-active"{% endif %}>Match Results</a>
+            <a href="{% url 'my_orders' %}"{% if request.resolver_match.url_name == 'my_orders' %} class="is-active" aria-current="page"{% endif %}>My Orders</a>
             <a href="{% url 'about' %}"{% if request.resolver_match.url_name == 'about' %} class="is-active"{% endif %}>About</a>
           {% elif user.is_authenticated and user.is_seller %}
             <a href="{% url 'seller_listings' %}"{% if request.resolver_match.url_name == 'seller_listings' %} class="is-active"{% endif %}>My Listings</a>
@@ -86,7 +88,17 @@
     {% if messages %}
       <div class="bt-container">
         {% for message in messages %}
-          <p class="bt-notice{% if message.level_tag == 'error' %} bt-notice--error{% endif %}" role="status">{{ message }}</p>
+          {% if message.extra_tags|slice:":5" == "undo " %}
+            <div class="bt-notice bt-notice--undo" role="status">
+              <span>{{ message }}</span>
+              <form method="post" action="{{ message.extra_tags|slice:'5:' }}">
+                {% csrf_token %}
+                <button class="bt-link-button" type="submit">Undo</button>
+              </form>
+            </div>
+          {% else %}
+            <p class="bt-notice{% if message.level_tag == 'error' %} bt-notice--error{% endif %}" role="status">{{ message }}</p>
+          {% endif %}
         {% endfor %}
       </div>
     {% endif %}

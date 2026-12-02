@@ -1,0 +1,13 @@
+<form id="region-form" method="post" action="{% url 'checkout_region' %}" novalidate
+      hx-post="{% url 'checkout_region' %}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button">
+  {% csrf_token %}
+  <div class="bt-field bt-confirm__field">
+    <label class="bt-label" for="{{ form.city.id_for_label }}">{{ form.city.label }}</label>
+    {% include "catalog/_city_select.html" with field=form.city groups=form.city_groups extra_attrs="autofocus" %}
+  </div>
+  <p>Your cart is kept as it is.</p>
+  <div class="bt-confirm__actions">
+    <button class="bt-btn" type="submit">Save city</button>
+    <a class="bt-btn bt-btn--outline" href="{% url 'checkout' %}">Continue without it</a>
+  </div>
+</form>
