@@ -1133,3 +1133,6 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 .bt-prose p, .bt-prose ul, .bt-prose ol { margin: 0 0 12px; }
 .bt-prose li { margin-bottom: 6px; }
 .bt-prose a:not(.bt-btn) { color: var(--bt-forest); }
+
+/* Even spacing between the blocks of a report page (Earnings, admin pages). */
+.bt-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }

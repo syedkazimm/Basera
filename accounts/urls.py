@@ -16,8 +16,6 @@ urlpatterns = [
     # Header links to pages that later stories build; replace these when they exist.
     path("about/", info.info_page, {"page": "about"}, name="about"),
     path("password/", views.ChangePasswordView.as_view(), name="change_password"),
-    path("seller/earnings/", views.coming_soon, {"page_name": "Earnings"}, name="seller_earnings"),
-    path("seller/guide/", views.coming_soon, {"page_name": "Packing guide"}, name="seller_guide"),
     path("manage/users/", views.coming_soon, {"page_name": "Users"}, name="admin_users"),
     path("manage/reports/", views.coming_soon, {"page_name": "Reports"}, name="admin_reports"),
     path("manage/settings/", views.coming_soon, {"page_name": "Settings"}, name="admin_settings"),

@@ -10,10 +10,10 @@
       {% if role_label == "Seller" %}
         <nav class="bt-nav" aria-label="Seller">
           <a href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} class="is-active" aria-current="page"{% endif %}>Overview</a>
-          <a href="{% url 'seller_orders' %}">Orders</a>
+          <a href="{% url 'seller_orders' %}"{% if request.resolver_match.url_name == 'seller_orders' %} class="is-active" aria-current="page"{% endif %}>Orders</a>
           <a href="{% url 'seller_listings' %}"{% if request.resolver_match.url_name == 'seller_listings' %} class="is-active" aria-current="page"{% endif %}>My plants</a>
           <a href="{% url 'catalogue' %}">Categories</a>
-          <a href="{% url 'seller_earnings' %}">Earnings</a>
+          <a href="{% url 'seller_earnings' %}"{% if request.resolver_match.url_name == 'seller_earnings' %} class="is-active" aria-current="page"{% endif %}>Earnings</a>
         </nav>
       {% else %}
         <p class="bt-header__slogan">Keeping our community growing.</p>
