@@ -107,7 +107,7 @@ h1, h2, h3 {
 
 .bt-header__panel { display: flex; align-items: center; flex: 1; gap: 40px; }
 
-.bt-nav { display: flex; gap: 32px; flex-wrap: wrap; }
+.bt-nav { display: flex; gap: 32px; flex-wrap: wrap; white-space: nowrap; }
 .bt-nav a {
   color: var(--bt-forest);
   font-weight: 700;
@@ -151,7 +151,7 @@ h1, h2, h3 {
   border: 0; background: none; cursor: pointer; padding: 10px 4px;
   font: inherit; font-weight: 700; font-size: 15px; color: var(--bt-forest);
   text-decoration: underline; text-underline-offset: 4px;
-  min-height: 44px; display: inline-flex; align-items: center;
+  min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap;
 }
 
 /* ---------- Buttons ---------- */
@@ -691,7 +691,6 @@ h1, h2, h3 {
   .bt-regions li { grid-template-columns: 110px 1fr 32px; }
   .bt-attention li { grid-template-columns: 44px 1fr; }
   .bt-attention li .bt-arrow-link { grid-column: 2; }
-  .bt-header--over .bt-header__panel { background: var(--bt-forest); padding: 16px; border-radius: 12px; }
   .bt-account-menu { flex-wrap: wrap; border-radius: 16px; }
 }
 
@@ -896,10 +895,19 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
   .bt-detail { gap: 36px; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); }
 }
 
-@media (max-width: 900px) {
-  .bt-header__inner { min-height: 72px; gap: 12px; flex-wrap: wrap; }
-  .bt-brand__name { font-size: 34px; line-height: 36px; }
-  .bt-brand__tagline { font-size: 10px; line-height: 14px; }
+/* The header needs about 1280px for its one row (customers have the most links).
+   Narrower than that, including a zoomed-in laptop, it folds into the menu button
+   rather than wrapping. Between 1280 and 1500px the one row is tightened. */
+@media (min-width: 1280px) and (max-width: 1499px) {
+  .bt-header__inner, .bt-header__panel { gap: 24px; }
+  .bt-nav { gap: 22px; }
+  .bt-header__tools { gap: 10px; }
+  .bt-search { width: 200px; }
+}
+
+@media (max-width: 1279px) {
+  .bt-header__inner { min-height: 72px; padding-top: 8px; padding-bottom: 8px; gap: 12px; flex-wrap: wrap; }
+  .bt-bell__panel { right: auto; left: 0; }
   .bt-menu-toggle { display: inline-flex; }
   .bt-header__panel { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 16px; padding: 4px 0 20px; }
   .bt-header__panel.is-open { display: flex; }
@@ -907,6 +915,12 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
   .bt-nav a { padding: 12px 0; }
   .bt-header__tools { margin-left: 0; flex-wrap: wrap; }
   .bt-search { width: 100%; }
+  .bt-header--over .bt-header__panel { background: var(--bt-forest); padding: 16px; border-radius: 12px; }
+}
+
+@media (max-width: 900px) {
+  .bt-brand__name { font-size: 34px; line-height: 36px; }
+  .bt-brand__tagline { font-size: 10px; line-height: 14px; }
   .bt-band { min-height: 176px; background:
     linear-gradient(90deg, var(--bt-bg) 0, var(--bt-bg) 40%, rgba(251, 243, 225, 0.5) 52%, rgba(251, 243, 225, 0) 64%),
     url("../img/botanical-band.jpg") right center / auto 100% no-repeat, var(--bt-bg); }
