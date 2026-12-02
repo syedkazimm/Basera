@@ -2,8 +2,7 @@
 {% with species=m.species %}
 <li class="bt-match bt-panel">
   <a class="bt-match__photo" href="{% url 'species_detail' species.pk %}" tabindex="-1" aria-hidden="true">
-    {% if species.image %}<img src="{{ species.image.url }}" alt="" loading="lazy">{% else %}
-      <img src="{% static 'catalog/img/placeholder.svg' %}" alt="" loading="lazy">{% endif %}
+    <img src="{{ species.photo_url }}" alt="" loading="lazy">
   </a>
   <div class="bt-match__body">
     <p class="bt-match__rank">#{{ m.rank }}</p>

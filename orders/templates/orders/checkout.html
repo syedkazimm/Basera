@@ -90,7 +90,8 @@
       <h2 class="bt-cart__summary-title">Your order</h2>
       <ul class="bt-cart__list" role="list">
         {% for line in lines %}
-          <li class="bt-cart-line">
+          <li class="bt-cart-line bt-cart-line--order bt-cart-line--compact">
+            <div class="bt-cart-line__photo"><img src="{{ line.species.photo_url }}" alt="" loading="lazy"></div>
             <div class="bt-cart-line__body">
               <p class="bt-cart-line__name">{{ line.species.common_name }} &times; {{ line.quantity }}</p>
               {% if line.unavailable %}

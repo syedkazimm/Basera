@@ -77,7 +77,7 @@ def _options(bound_field):
 
 def _current_photo(listing):
     """Name, size and URL of a listing's saved photo, or None."""
-    if not listing or not listing.image:
+    if not listing or not listing.has_photo:
         return None
     try:
         size = listing.image.size

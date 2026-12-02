@@ -12,7 +12,8 @@
 
     <ul class="bt-cart__list" role="list">
       {% for item in items %}
-        <li class="bt-cart-line">
+        <li class="bt-cart-line bt-cart-line--order">
+          <div class="bt-cart-line__photo"><img src="{{ item.species.photo_url }}" alt="" loading="lazy"></div>
           <div class="bt-cart-line__body">
             <p class="bt-cart-line__name">{{ item.species_name|default:item.species.common_name }} &times; {{ item.quantity }}</p>
           </div>

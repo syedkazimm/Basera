@@ -42,7 +42,7 @@
             <tr>
               <td class="bt-listings__cell-plant">
                 <a class="bt-listings__plant" href="{% url 'species_detail' p.pk %}">
-                  <img src="{% if p.image %}{{ p.image.url }}{% else %}{% static 'catalog/img/placeholder.svg' %}{% endif %}" alt="" width="48" height="48" loading="lazy">
+                  <img src="{{ p.photo_url }}" alt="" width="48" height="48" loading="lazy">
                   <span><strong>{{ p.common_name }}</strong><span class="bt-listings__sci">{{ p.scientific_name }}</span></span>
                 </a>
               </td>

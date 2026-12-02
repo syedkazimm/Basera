@@ -9,7 +9,7 @@
 {% endcomment %}
 
 {% block content %}
-<div class="bt-container">
+<div class="bt-container bt-stack">
   <nav class="bt-actions" aria-label="Filter orders">
     {% for f in filters %}
       <a class="bt-btn {% if f.current %}bt-btn--small{% else %}bt-btn--outline bt-btn--small{% endif %}"
@@ -19,14 +19,15 @@
   </nav>
 
   {% for order in orders %}
-    <section class="bt-panel" aria-label="Order {{ order.number }}">
+    <section class="bt-panel bt-order" aria-label="Order {{ order.number }}">
       <p class="bt-eyebrow">{{ order.number }} &middot; {{ order.placed_at|date:"j M Y, g:i a" }}</p>
       <h2 class="bt-section-title">{{ order.delivery_name }}</h2>
       <p class="bt-muted">Status: <strong>{{ order.get_status_display }}</strong> &middot; Cash on Delivery</p>
 
       <ul class="bt-cart__list" role="list">
         {% for item in order.my_items %}
-          <li class="bt-cart-line">
+          <li class="bt-cart-line bt-cart-line--order">
+            <div class="bt-cart-line__photo"><img src="{{ item.species.photo_url }}" alt="" loading="lazy"></div>
             <div class="bt-cart-line__body">
               <p class="bt-cart-line__name">{{ item.species_name|default:item.species.common_name }} &times; {{ item.quantity }}</p>
               <p class="bt-cart-line__meta">Rs {{ item.unit_price|floatformat:"0g" }} each</p>
@@ -36,9 +37,9 @@
         {% endfor %}
       </ul>
 
-      <div class="bt-split bt-split--even">
+      <div class="bt-order__foot">
         <p>{{ order.delivery_address }}<br>{{ order.city }}<br>{{ order.phone }}</p>
-        <p><strong>Your plants: Rs {{ order.my_total|floatformat:"0g" }}</strong><br>
+        <p class="bt-order__total"><strong>Your plants: Rs {{ order.my_total|floatformat:"0g" }}</strong><br>
            <span class="bt-muted">Order total Rs {{ order.total_amount|floatformat:"0g" }}</span></p>
       </div>
 

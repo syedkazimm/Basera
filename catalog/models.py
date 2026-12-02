@@ -6,6 +6,7 @@ Catalog: the ERD's Region, PlantSpecies (Listing) and SpeciesRegion entities
 from django.conf import settings
 from django.db import models
 from django.db.models.functions import Lower
+from django.templatetags.static import static
 from django.utils import timezone
 
 
@@ -177,6 +178,16 @@ class PlantSpecies(models.Model):
 
     def __str__(self):
         return f"{self.common_name} ({self.scientific_name})"
+
+    @property
+    def has_photo(self):
+        """True only if a photo was uploaded and its file is still there."""
+        return bool(self.image) and self.image.storage.exists(self.image.name)
+
+    @property
+    def photo_url(self):
+        """The plant's photo, or the leaf placeholder. Use this on every page."""
+        return self.image.url if self.has_photo else static("catalog/img/placeholder.svg")
 
     def remove(self):
         """US-14: soft-delete this listing and take it out of every cart."""

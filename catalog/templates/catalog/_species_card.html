@@ -1,8 +1,7 @@
 {% load static %}{# One species card (catalogue grid and "related" rows). Needs: species, viewer. #}
 <article class="bt-card{% if species.is_invasive %} bt-card--invasive{% endif %}">
   <a class="bt-card__photo" href="{% url 'species_detail' species.pk %}" tabindex="-1" aria-hidden="true">
-    {% if species.image %}<img src="{{ species.image.url }}" alt="" loading="lazy">{% else %}
-      <img src="{% static 'catalog/img/placeholder.svg' %}" alt="" loading="lazy">{% endif %}
+    <img src="{{ species.photo_url }}" alt="" loading="lazy">
     {% if species.is_invasive %}<span class="bt-tag bt-tag--red">Invasive — not sold</span>
     {% elif species.stock_qty == 0 %}<span class="bt-tag bt-tag--dark">Out of stock</span>{% endif %}
   </a>
