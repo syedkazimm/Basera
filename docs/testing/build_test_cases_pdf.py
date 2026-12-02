@@ -483,10 +483,18 @@ def run_suite():
     proc = subprocess.run([str(PY), "manage.py", "test", "-v", "2"], cwd=ROOT, capture_output=True, text=True)
     text = proc.stdout + proc.stderr
     results = {}
+    pending = None  # a test with a docstring reports its result on the docstring's line
     for line in text.splitlines():
-        m = re.match(r"^\S+ \(([\w.]+)\) \.\.\. (.*)$", line)
+        m = re.match(r"^\S+ \(([\w.]+)\)(?: \.\.\. (.*))?$", line)
         if m:
-            results[m.group(1)] = m.group(2).strip()
+            name, status = m.groups()
+            pending = name if status is None else None
+        elif pending and " ... " in line:
+            name, status, pending = pending, line.rsplit(" ... ", 1)[1], None
+        else:
+            continue
+        if status is not None:
+            results[name] = status.strip()
     summary = re.search(r"Ran (\d+) tests? in ([\d.]+)s", text)
     return results, proc.returncode, summary
 
