@@ -1136,3 +1136,6 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 
 /* Even spacing between the blocks of a report page (Earnings, admin pages). */
 .bt-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.bt-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.bt-filterbar input { width: min(100%, 360px); }
+@media (min-width: 992px) { .bt-tiles--five { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

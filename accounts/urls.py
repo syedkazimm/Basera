@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import info, views
+from . import admin_pages, info, views
 
 urlpatterns = [
     path("", views.login_view, name="login"),
@@ -13,10 +13,9 @@ urlpatterns = [
     path("privacy/", info.info_page, {"page": "privacy"}, name="privacy"),
     path("terms/", info.info_page, {"page": "terms"}, name="terms"),
     path("help/", info.info_page, {"page": "help"}, name="help"),
-    # Header links to pages that later stories build; replace these when they exist.
     path("about/", info.info_page, {"page": "about"}, name="about"),
     path("password/", views.ChangePasswordView.as_view(), name="change_password"),
-    path("manage/users/", views.coming_soon, {"page_name": "Users"}, name="admin_users"),
-    path("manage/reports/", views.coming_soon, {"page_name": "Reports"}, name="admin_reports"),
-    path("manage/settings/", views.coming_soon, {"page_name": "Settings"}, name="admin_settings"),
+    path("manage/users/", admin_pages.users, name="admin_users"),
+    path("manage/reports/", admin_pages.reports, name="admin_reports"),
+    path("manage/settings/", admin_pages.settings_page, name="admin_settings"),
 ]

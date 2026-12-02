@@ -1,0 +1,47 @@
+{% extends "accounts/site_base.html" %}
+
+{% block title %}Users{% endblock %}
+{% block header %}{% include "accounts/includes/role_header.html" with role_label="Admin" %}{% endblock %}
+
+{% block content %}
+<div class="bt-container bt-stack">
+  <form class="bt-filterbar" method="get" role="search">
+    <input class="bt-input" type="search" name="q" value="{{ term }}" placeholder="Name or email" aria-label="Search users">
+    <select class="bt-input" name="role" aria-label="Role">
+      <option value="">All roles</option>
+      {% for key, label in roles %}<option value="{{ key }}"{% if key == role %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="bt-btn" type="submit">Search</button>
+    {% if term or role %}<a class="bt-arrow-link" href="{% url 'admin_users' %}">Clear</a>{% endif %}
+  </form>
+
+  <section class="bt-panel bt-panel--flush">
+    <header class="bt-panel__head"><h3>{{ page.paginator.count }} user{{ page.paginator.count|pluralize }}</h3><a class="bt-arrow-link" href="{% url 'admin:accounts_user_changelist' %}">Manage in admin site ↗</a></header>
+    {% if page.object_list %}
+    <div class="bt-table-wrap">
+      <table class="bt-orders">
+        <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+          {% for u in page %}
+          <tr>
+            <td>{{ u.full_name }}</td><td>{{ u.email }}</td><td>{{ u.get_role_display }}</td>
+            <td><span class="bt-status {% if u.is_active %}bt-status--ok{% else %}bt-status--muted{% endif %}">{% if u.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+            <td>{{ u.date_joined|date:"j M Y" }}</td>
+            <td><a class="bt-arrow-link" href="{% url 'admin:accounts_user_change' u.pk %}">Edit ↗</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="bt-empty">No users match your search.</p>{% endif %}
+  </section>
+
+  {% if page.paginator.num_pages > 1 %}
+  <nav class="bt-pagination" aria-label="User pages">
+    {% if page.has_previous %}<a href="?q={{ term|urlencode }}&amp;role={{ role }}&amp;page={{ page.previous_page_number }}" aria-label="Previous page">‹</a>{% endif %}
+    <span class="bt-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?q={{ term|urlencode }}&amp;role={{ role }}&amp;page={{ page.next_page_number }}" aria-label="Next page">›</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

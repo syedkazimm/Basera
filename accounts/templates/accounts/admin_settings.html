@@ -1,0 +1,37 @@
+{% extends "accounts/site_base.html" %}
+
+{% block title %}Settings{% endblock %}
+{% block header %}{% include "accounts/includes/role_header.html" with role_label="Admin" %}{% endblock %}
+
+{% block content %}
+<div class="bt-container bt-stack">
+  <div class="bt-split bt-split--even">
+    <section class="bt-panel">
+      <h3>Your account</h3>
+      <p class="bt-muted">{{ user.email }}</p>
+      <div class="bt-actions">
+        <a class="bt-btn bt-btn--outline" href="{% url 'profile' %}">My profile</a>
+        <a class="bt-btn bt-btn--outline" href="{% url 'change_password' %}">Change password</a>
+      </div>
+    </section>
+    <section class="bt-panel">
+      <h3>Reference data</h3>
+      <p class="bt-muted">Edited in the admin site.</p>
+      <div class="bt-actions">
+        <a class="bt-btn bt-btn--outline" href="{% url 'admin:catalog_region_changelist' %}">Regions ({{ region_count }})</a>
+        <a class="bt-btn bt-btn--outline" href="{% url 'admin:catalog_plantspecies_changelist' %}">Plant listings ({{ listing_count }})</a>
+        <a class="bt-btn bt-btn--outline" href="{% url 'admin:accounts_user_changelist' %}">Users ({{ user_count }})</a>
+      </div>
+    </section>
+  </div>
+  <section class="bt-panel">
+    <h3>Platform rules</h3>
+    <p class="bt-muted">These are fixed in the application.</p>
+    <ul>
+      <li>Payment method: Cash on Delivery.</li>
+      <li>Password reset links expire after 1 hour.</li>
+      <li>Sellers set their own low stock level (default 5, from 1 to 50).</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}
