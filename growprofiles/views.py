@@ -57,7 +57,8 @@ def customer_required(view):
 def describe(profile):
     """The profile's answers as readable labels, for the list and results pages."""
     return {
-        "region": profile.region.name,
+        # "Rawalpindi · Potohar Plateau"; just the zone for profiles saved before cities.
+        "region": profile.city.label if profile.city_id else profile.region.name,
         "space": choices.label_for(choices.SPACE_TYPES, profile.space_type),
         "sunlight": choices.label_for(choices.SUNLIGHT, profile.sunlight),
         "soil": choices.label_for(choices.SOILS, profile.soil_type),
@@ -68,7 +69,7 @@ def describe(profile):
 
 def _saved_profiles(user):
     """The customer's profiles, each with what its card shows."""
-    profiles = list(GrowProfile.objects.filter(user=user).select_related("region"))
+    profiles = list(GrowProfile.objects.filter(user=user).select_related("region", "city__region"))
     for profile in profiles:
         profile.summary = describe(profile)
         profile.icon = choices.ICONS.get(profile.space_type, "home")

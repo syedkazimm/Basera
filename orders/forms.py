@@ -10,7 +10,7 @@ import re
 
 from django import forms
 
-from catalog.models import Region
+from catalog.models import City, cities_by_province
 
 from .models import Order
 
@@ -75,14 +75,17 @@ class CheckoutForm(forms.Form):
 
 
 class RegionForm(forms.Form):
-    """The region a customer saves from the one-time warning before checkout."""
+    """The city (and so the region) a customer saves from the one-time warning before checkout."""
 
-    region = forms.ModelChoiceField(
-        queryset=Region.objects.all(),
-        label="Your region",
-        empty_label="Choose a region",
+    city = forms.ModelChoiceField(
+        queryset=City.objects.select_related("region"),
+        label="Your city",
+        empty_label="Choose your city",
         error_messages={
-            "required": "Choose a region to save, or continue without it.",
-            "invalid_choice": "Choose a region from the list.",
+            "required": "Choose your city to save, or continue without it.",
+            "invalid_choice": "Choose a city from the list.",
         },
     )
+
+    def city_groups(self):
+        return cities_by_province()

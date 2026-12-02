@@ -29,8 +29,8 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from catalog.models import PlantSpecies, Region, SpeciesRegion
-from catalog.seed_data import REGIONS, SPECIES
+from catalog.models import City, PlantSpecies, Region, SpeciesRegion
+from catalog.seed_data import CITIES, REGIONS, SPECIES
 
 User = get_user_model()
 SEED_IMAGES = settings.BASE_DIR / "catalog" / "seed_images"
@@ -48,6 +48,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         regions = self._regions()
+        self._cities(regions)
         seller = self._demo_accounts()
         created = 0
         for (image, common, scientific, region_codes, light, water, soil, setting,
@@ -78,6 +79,15 @@ class Command(BaseCommand):
             f"Catalogue ready: {PlantSpecies.objects.count()} species ({created} new), "
             f"{Region.objects.count()} regions."
         ))
+
+    def _cities(self, regions):
+        """The cities people pick from, each linked to its zone (skips existing ones)."""
+        for code, cities in CITIES.items():
+            if code not in regions:
+                continue
+            for rank, (name, province) in enumerate(cities, start=1):
+                if not City.objects.filter(name__iexact=name).exists():
+                    City.objects.create(name=name, province=province, region=regions[code], rank=rank)
 
     def _regions(self):
         """The starter regions that exist, by their seed code (created on an empty table only)."""

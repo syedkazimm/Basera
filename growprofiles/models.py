@@ -19,6 +19,16 @@ class GrowProfile(models.Model):
         on_delete=models.PROTECT,
         related_name="grow_profiles",
     )
+    # The city the customer picked; it decides `region` (the zone matching uses).
+    # Empty on profiles saved before cities existed, until they are edited.
+    # PROTECT: a city in use can't be deleted.
+    city = models.ForeignKey(
+        "catalog.City",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="grow_profiles",
+    )
     name = models.CharField(max_length=100)
     space_type = models.CharField(max_length=50)
     sunlight = models.CharField(max_length=50)

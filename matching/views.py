@@ -26,7 +26,7 @@ def match_latest(request):
 @customer_required
 def match_profile(request, pk):
     # Filtering by user makes someone else's profile a 404 (never a hint it exists).
-    profile = get_object_or_404(GrowProfile.objects.select_related("region"), pk=pk, user=request.user)
+    profile = get_object_or_404(GrowProfile.objects.select_related("region", "city__region"), pk=pk, user=request.user)
     matches = services.rank(profile)
     selection = filters.Selection(request.GET)
     found = selection.apply(matches)

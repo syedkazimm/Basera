@@ -1139,3 +1139,7 @@ a.bt-account-menu__name { display: inline-flex; align-items: center; min-height:
 .bt-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .bt-filterbar input { width: min(100%, 360px); }
 @media (min-width: 992px) { .bt-tiles--five { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* ---------- Cities under each zone (regions by city) ---------- */
+.bt-pill-choice__hint { display: block; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--bt-muted); }
+.bt-pills .bt-pill-choice:has(.bt-pill-choice__hint) { min-height: 58px; padding-top: 6px; padding-bottom: 6px; }

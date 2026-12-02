@@ -4,7 +4,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
-from catalog.models import Region
+from catalog.models import City, Region
 from orders.models import Order
 
 from .models import GrowProfile
@@ -27,11 +27,12 @@ class CreateGrowProfileTests(TestCase):
 
     def setUp(self):
         self.region = Region.objects.create(name="Punjab Plains")
+        self.city = City.objects.create(name="Lahore", province="PUNJAB", region=self.region)
         self.user = User.objects.create_user("ana@example.com", "x", full_name="Ana Khan")
         self.client.force_login(self.user)
 
     def post(self, **changes):
-        data = {**VALID, "region": self.region.pk, **changes}
+        data = {**VALID, "city": self.city.pk, **changes}
         return self.client.post(self.url, data)
 
     def test_valid_profile_is_saved_under_the_logged_in_customer_and_listed(self):
@@ -39,14 +40,15 @@ class CreateGrowProfileTests(TestCase):
         self.assertRedirects(response, reverse("grow_profiles"))
         profile = GrowProfile.objects.get()
         self.assertEqual((profile.user, profile.region, profile.name), (self.user, self.region, "Backyard"))
+        self.assertEqual(profile.city, self.city)  # the city decides the region
         self.assertEqual(profile.sunlight, "FULL_SUN")
         page = self.client.get(reverse("grow_profiles"))
         self.assertContains(page, "Backyard")
-        self.assertContains(page, "Punjab Plains")
+        self.assertContains(page, "Lahore · Punjab Plains")
 
     def test_every_missing_field_shows_its_own_error_and_saves_nothing(self):
         response = self.client.post(self.url, {})
-        for text in ("Please give this profile a name.", "Please choose a region.",
+        for text in ("Please give this profile a name.", "Please choose your city.",
                      "Please choose indoor or outdoor.", "Please choose your soil.",
                      "Please choose how much water you can provide.",
                      "Please choose what you want the plants to do."):
@@ -63,11 +65,14 @@ class CreateGrowProfileTests(TestCase):
         self.post(sunlight="MOONLIGHT")
         self.assertEqual(GrowProfile.objects.count(), 0)
 
-    def test_region_choices_come_from_the_region_table(self):
-        Region.objects.create(name="Potohar Plateau")
+    def test_city_choices_come_from_the_city_table_with_their_region(self):
+        potohar = Region.objects.create(name="Potohar Plateau")
+        City.objects.create(name="Rawalpindi", province="PUNJAB", region=potohar)
         page = self.client.get(self.url)
-        self.assertContains(page, "Punjab Plains")
-        self.assertContains(page, "Potohar Plateau")
+        self.assertContains(page, "Where is your garden?")
+        self.assertContains(page, "Lahore — Punjab Plains")
+        self.assertContains(page, "Rawalpindi — Potohar Plateau")
+        self.assertContains(page, '<optgroup label="Punjab">')
 
     def test_how_matching_works_draws_each_weight_as_a_bar(self):
         page = self.client.get(self.url)
@@ -132,20 +137,22 @@ class EditGrowProfileTests(TestCase):
     def setUp(self):
         self.region = Region.objects.create(name="Punjab Plains")
         self.other_region = Region.objects.create(name="Potohar Plateau")
+        self.city = City.objects.create(name="Lahore", province="PUNJAB", region=self.region)
+        self.other_city = City.objects.create(name="Rawalpindi", province="PUNJAB", region=self.other_region)
         self.ana = User.objects.create_user("ana@example.com", "x", full_name="Ana Khan")
         self.bo = User.objects.create_user("bo@example.com", "x", full_name="Bo Ali")
-        self.profile = GrowProfile.objects.create(user=self.ana, region=self.region, **VALID)
+        self.profile = GrowProfile.objects.create(user=self.ana, region=self.region, city=self.city, **VALID)
         self.url = reverse("grow_profile_edit", args=[self.profile.pk])
         self.client.force_login(self.ana)
 
     def data(self, **changes):
-        return {**VALID, "region": self.other_region.pk, **changes}
+        return {**VALID, "city": self.other_city.pk, **changes}
 
     def test_the_form_opens_filled_in_with_the_saved_answers(self):
         page = self.client.get(self.url)
         self.assertContains(page, "Edit grow profile")
         self.assertContains(page, 'value="Backyard"')
-        self.assertContains(page, f'<option value="{self.region.pk}" selected>Punjab Plains</option>', html=True)
+        self.assertContains(page, f'<option value="{self.city.pk}" selected>Lahore — Punjab Plains</option>', html=True)
         for code in ("OUTDOOR", "FULL_SUN", "LOAM", "MEDIUM", "SHADE_COOLING"):
             self.assertContains(page, f'value="{code}" checked')
         self.assertContains(page, "Save changes")
@@ -156,8 +163,15 @@ class EditGrowProfileTests(TestCase):
         self.assertRedirects(response, reverse("grow_profiles"))
         self.assertContains(response, "Saved your changes to")
         profile = GrowProfile.objects.get()
-        self.assertEqual((profile.pk, profile.name, profile.region, profile.sunlight),
-                         (self.profile.pk, "Roof", self.other_region, "SHADE"))
+        self.assertEqual((profile.pk, profile.name, profile.region, profile.city, profile.sunlight),
+                         (self.profile.pk, "Roof", self.other_region, self.other_city, "SHADE"))
+
+    def test_a_profile_saved_before_cities_asks_for_one(self):
+        GrowProfile.objects.filter(pk=self.profile.pk).update(city=None)
+        page = self.client.get(self.url)
+        self.assertNotContains(page, " selected>")  # no city chosen yet
+        response = self.client.post(self.url, {**VALID, "city": ""})
+        self.assertContains(response, "Please choose your city.")
 
     def test_a_failed_save_changes_nothing_and_keeps_what_was_typed(self):
         response = self.client.post(self.url, self.data(name="Roof", soil_type="MOON"))

@@ -28,6 +28,51 @@ class Region(models.Model):
     def __str__(self):
         return self.name
 
+    def example_cities(self, limit=3):
+        """A few familiar cities in this zone, e.g. "Lahore, Faisalabad, Multan"."""
+        names = [c.name for c in sorted(self.cities.all(), key=lambda c: (c.rank, c.name))][:limit]
+        return ", ".join(names)
+
+
+class City(models.Model):
+    """A city or district people know, linked to the ecological zone it lies in.
+
+    People pick their city ("Rawalpindi"); matching still works on the zone
+    behind it ("Potohar Plateau"). The list comes from catalog/seed_data.py.
+    """
+
+    class Province(models.TextChoices):
+        PUNJAB = "PUNJAB", "Punjab"
+        SINDH = "SINDH", "Sindh"
+        KP = "KP", "Khyber Pakhtunkhwa"
+        BALOCHISTAN = "BALOCHISTAN", "Balochistan"
+        ISLAMABAD = "ISLAMABAD", "Islamabad Capital Territory"
+        GB = "GB", "Gilgit-Baltistan"
+        AJK = "AJK", "Azad Jammu and Kashmir"
+
+    name = models.CharField(max_length=100)
+    province = models.CharField(max_length=20, choices=Province.choices)
+    # PROTECT: a zone that still has cities can't be deleted by accident.
+    region = models.ForeignKey(Region, on_delete=models.PROTECT, related_name="cities")
+    # Bigger, better-known cities first in "example" lists (Lahore before Kasur).
+    rank = models.PositiveSmallIntegerField(default=100)
+
+    class Meta:
+        verbose_name_plural = "cities"
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="catalog_city_name_unique_ci",
+                                    violation_error_message="There is already a city with this name."),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def label(self):
+        """How a chosen city is shown: "Rawalpindi · Potohar Plateau"."""
+        return f"{self.name} · {self.region.name}"
+
 
 # Soils and ecological roles a seller can pick on Add a plant (several of each).
 # They are stored as comma-separated text in suitable_soils / ecological_role,
@@ -170,3 +215,11 @@ class SpeciesRegion(models.Model):
 
     def __str__(self):
         return f"{self.species.common_name} in {self.region.name}"
+
+
+def cities_by_province():
+    """[(province label, [cities...]), ...] for the "Your city" drop-down (optgroups)."""
+    groups = {}
+    for city in City.objects.select_related("region").order_by("name"):
+        groups.setdefault(city.get_province_display(), []).append(city)
+    return sorted(groups.items())

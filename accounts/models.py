@@ -91,6 +91,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     region = models.ForeignKey(
         "catalog.Region", on_delete=models.PROTECT, null=True, blank=True, related_name="customers"
     )
+    # The city they picked for it; it decides `region`. PROTECT: a city in use can't be deleted.
+    city = models.ForeignKey(
+        "catalog.City", on_delete=models.PROTECT, null=True, blank=True, related_name="customers"
+    )
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.CUSTOMER)
     is_active = models.BooleanField(default=True)
     date_joined = models.DateTimeField(default=timezone.now)

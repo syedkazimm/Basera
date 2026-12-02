@@ -68,7 +68,7 @@
       </div>
 
       <dl class="bt-facts">
-        <div><dt>Native to</dt><dd>{% for region in regions %}{{ region.name }}{% if not forloop.last %}, {% endif %}{% empty %}Not listed{% endfor %}</dd></div>
+        <div><dt>Native to</dt><dd>{% for region in regions %}{{ region.name }}{% with cities=region.example_cities %}{% if cities %} ({{ cities }}){% endif %}{% endwith %}{% if not forloop.last %}; {% endif %}{% empty %}Not listed{% endfor %}</dd></div>
         <div><dt>Seller</dt><dd>{{ species.seller.full_name }}</dd></div>
         {% if species.ecological_role %}<div><dt>Ecological benefit</dt><dd>{{ species.ecological_role }}</dd></div>{% endif %}
       </dl>
