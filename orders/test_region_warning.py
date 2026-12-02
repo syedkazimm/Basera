@@ -1,11 +1,14 @@
-"""The one-time "choose your region" warning between the cart and checkout."""
+"""The one-time "where will your plants grow?" warning between the cart and checkout.
+
+The customer picks a city; the city decides their region (the zone matching uses).
+"""
 
 from django.db.models import ProtectedError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
-from catalog.models import PlantSpecies, Region
+from catalog.models import City, PlantSpecies, Region
 from orders.models import CartItem, Order
 
 FAST = override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
@@ -16,6 +19,7 @@ HTMX = {"HX-Request": "true"}
 class RegionWarningTests(TestCase):
     def setUp(self):
         self.region = Region.objects.create(name="Punjab Plains")
+        self.city = City.objects.create(name="Lahore", province="PUNJAB", region=self.region)
         seller = User.objects.create_user("s@example.com", "x", full_name="Sam", role=User.Role.SELLER)
         self.plant = PlantSpecies.objects.create(
             seller=seller, common_name="Neem", scientific_name="Azadirachta indica",
@@ -37,7 +41,7 @@ class RegionWarningTests(TestCase):
 
     def test_the_warning_opens_as_a_dialog_with_the_regions(self):
         response = self.client.get(self.url, headers=HTMX)
-        for text in ("<dialog", "Choose your region", "Punjab Plains", "Save region", "Continue without it"):
+        for text in ("<dialog", "Where will your plants grow?", "Lahore — Punjab Plains", "Save city", "Continue without it"):
             self.assertContains(response, text)
 
     def test_it_only_warns_once(self):
@@ -67,13 +71,14 @@ class RegionWarningTests(TestCase):
         self.client.get(self.url)
         self.client.logout()
         self.client.force_login(self.customer)
-        self.assertContains(self.client.get(self.url), "Choose your region")
+        self.assertContains(self.client.get(self.url), "Where will your plants grow?")
 
     def test_saving_a_region_goes_on_to_checkout_and_keeps_the_cart(self):
-        response = self.client.post(self.url, {"region": self.region.pk}, headers=HTMX)
+        response = self.client.post(self.url, {"city": self.city.pk}, headers=HTMX)
         self.assertEqual(response["HX-Redirect"], self.checkout)
         self.customer.refresh_from_db()
-        self.assertEqual(self.customer.region, self.region)
+        self.assertEqual(self.customer.region, self.region)  # the zone behind Lahore
+        self.assertEqual(self.customer.city, self.city)
         self.assertEqual(CartItem.objects.get().quantity, 2)
         self.assertFalse(Order.objects.exists())
 
@@ -85,9 +90,9 @@ class RegionWarningTests(TestCase):
         self.assertRedirects(self.client.get(self.url), self.checkout)
 
     def test_only_a_listed_region_can_be_saved(self):
-        for value, message in (("", "Choose a region to save"), ("999", "from the list")):
+        for value, message in (("", "Choose your city to save"), ("999", "from the list")):
             with self.subTest(value=value):
-                response = self.client.post(self.url, {"region": value}, headers=HTMX)
+                response = self.client.post(self.url, {"city": value}, headers=HTMX)
                 self.assertContains(response, message)
                 self.assertNotContains(response, "<dialog")
         self.customer.refresh_from_db()
@@ -97,7 +102,7 @@ class RegionWarningTests(TestCase):
         page = self.client.get(self.url)
         self.assertContains(page, "<html")
         self.assertContains(page, f'href="{self.checkout}"')
-        response = self.client.post(self.url, {"region": self.region.pk})
+        response = self.client.post(self.url, {"city": self.city.pk})
         self.assertRedirects(response, self.checkout)
 
     def test_an_empty_cart_is_not_warned(self):

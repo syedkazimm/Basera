@@ -10,7 +10,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from catalog.forms import ListingForm
-from catalog.models import PlantSpecies, Region, SpeciesRegion
+from catalog.models import City, PlantSpecies, Region, SpeciesRegion
 from growprofiles.forms import GrowProfileForm
 from growprofiles.models import GrowProfile
 
@@ -52,11 +52,12 @@ class RegionAdminTests(TestCase):
         response = self.post_region(reverse("admin:catalog_region_add"), "Thar Desert")
         self.assertEqual(response.status_code, 302)
         region = Region.objects.get(name="Thar Desert")
-        for form in (GrowProfileForm(), ListingForm()):
-            field = form.fields.get("regions") or form.fields["region"]
-            self.assertIn(region, field.queryset)
+        self.assertIn(region, ListingForm().fields["regions"].queryset)
+        # Customers pick a city, so the new zone shows up there once it has one.
+        city = City.objects.create(name="Mithi", province="SINDH", region=region)
+        self.assertIn(city, GrowProfileForm().fields["city"].queryset)
         self.client.force_login(self.customer)
-        self.assertContains(self.client.get(reverse("grow_profile_new")), "Thar Desert")
+        self.assertContains(self.client.get(reverse("grow_profile_new")), "Mithi — Thar Desert")
         self.client.force_login(self.seller)
         self.assertContains(self.client.get(reverse("listing_add")), "Thar Desert")
 
@@ -157,6 +158,7 @@ class RegionsSurviveSeedingTests(TestCase):
     def test_a_deleted_unused_starter_region_does_not_come_back(self):
         region = Region.objects.get(name="Balochistan Uplands")
         region.species_regions.all().delete()
+        region.cities.all().delete()  # a zone with cities can't be deleted
         region.delete()
         self.seed()
         self.assertFalse(Region.objects.filter(name="Balochistan Uplands").exists())

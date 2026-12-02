@@ -13,7 +13,7 @@
     <label class="bt-pill-choice" for="{{ opt.id }}">
       <input type="{{ type }}" name="{{ field.html_name }}" id="{{ opt.id }}" value="{{ opt.value }}"{% if opt.checked %} checked{% endif %}>
       {% include "catalog/_listing_icon.html" with name=icon size=18 %}
-      <span>{{ opt.label }}</span>
+      <span>{{ opt.label }}{% if opt.hint %}<span class="bt-pill-choice__hint">{{ opt.hint }}</span>{% endif %}</span>
     </label>
     {% endfor %}
   </div>

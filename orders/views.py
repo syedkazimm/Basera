@@ -202,8 +202,10 @@ def checkout_region(request):
     if request.method == "POST":
         form = RegionForm(request.POST)
         if form.is_valid():
-            request.user.region = form.cleaned_data["region"]
-            request.user.save(update_fields=["region"])
+            city = form.cleaned_data["city"]
+            request.user.city = city
+            request.user.region = city.region  # the zone behind the city
+            request.user.save(update_fields=["city", "region"])
             return _go_to_checkout(request)
         template = "orders/_region_form.html" if _is_htmx(request) else "orders/region_warning.html"
     else:

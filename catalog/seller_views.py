@@ -23,7 +23,7 @@ from notifications.low_stock import check_low_stock
 from notifications.models import NotificationSettings
 
 from .forms import MAX_IMAGE_BYTES, ListingForm
-from .models import SOIL_CHOICES, PlantSpecies
+from .models import SOIL_CHOICES, PlantSpecies, Region
 from .queries import search_species
 
 # Short hints and icons on the choice cards (wireframe "Add a plant").
@@ -58,6 +58,9 @@ def _options(bound_field):
     else:
         chosen = {str(value)}
     details = CARD_DETAILS.get(bound_field.name, {})
+    if bound_field.name == "regions":
+        # Each zone with a few cities people know, e.g. "Lahore, Faisalabad, Multan".
+        details = {str(r.pk): (r.example_cities(), "pin") for r in Region.objects.prefetch_related("cities")}
     options = []
     for index, (key, label) in enumerate(bound_field.field.choices):
         key = str(getattr(key, "value", key))

@@ -24,16 +24,9 @@
       {% for e in form.name.errors %}<p class="bt-error" id="err-name">{{ e }}</p>{% endfor %}
     </div>
 
-    <div class="bt-field{% if form.region.errors %} is-invalid{% endif %}">
-      <label for="id_region">Region</label>
-      <select class="bt-input" name="region" id="id_region"
-              {% if form.region.errors %}aria-invalid="true" aria-describedby="err-region"{% endif %}>
-        <option value="">Select your region</option>
-        {% for region in form.fields.region.queryset %}
-          <option value="{{ region.pk }}"{% if form.region.value|stringformat:"s" == region.pk|stringformat:"s" %} selected{% endif %}>{{ region.name }}</option>
-        {% endfor %}
-      </select>
-      {% for e in form.region.errors %}<p class="bt-error" id="err-region">{{ e }}</p>{% endfor %}
+    <div class="bt-field{% if form.city.errors %} is-invalid{% endif %}">
+      <label for="id_city">Where is your garden?</label>
+      {% include "catalog/_city_select.html" with field=form.city groups=form.city_groups %}
     </div>
 
     {% for group in form.groups %}
