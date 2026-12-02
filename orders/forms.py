@@ -10,6 +10,8 @@ import re
 
 from django import forms
 
+from catalog.models import Region
+
 from .models import Order
 
 
@@ -70,3 +72,17 @@ class CheckoutForm(forms.Form):
                 "Enter a Pakistani mobile number, like 0300 1234567 or +92 300 1234567."
             )
         return normalise_mobile(value)
+
+
+class RegionForm(forms.Form):
+    """The region a customer saves from the one-time warning before checkout."""
+
+    region = forms.ModelChoiceField(
+        queryset=Region.objects.all(),
+        label="Your region",
+        empty_label="Choose a region",
+        error_messages={
+            "required": "Choose a region to save, or continue without it.",
+            "invalid_choice": "Choose a region from the list.",
+        },
+    )

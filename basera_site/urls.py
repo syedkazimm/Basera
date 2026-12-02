@@ -28,6 +28,7 @@ urlpatterns = [
     path('', include('orders.seller_urls')),
     path('', include('growprofiles.urls')),
     path('', include('matching.urls')),
+    path('', include('notifications.urls')),
 ]
 
 # Plant photos are served by Django while developing, and in production when
