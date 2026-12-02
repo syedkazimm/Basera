@@ -142,10 +142,15 @@ class CheckoutViewTests(TestCase):
     # --- the form page --------------------------------------------------
 
     def test_form_is_prefilled_from_the_profile(self):
+        self.customer.default_address = "12 Canal Road"
+        self.customer.default_city = "Lahore"
+        self.customer.save()
         response = self.client.get(reverse("checkout"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'value="Ana Khan"')
         self.assertContains(response, 'value="+92 300 1234567"')
+        self.assertContains(response, "12 Canal Road")
+        self.assertContains(response, 'value="Lahore"')
         self.assertContains(response, "Cash on Delivery")
 
     def test_get_checkout_is_a_page_not_a_fragment(self):

@@ -253,6 +253,8 @@ def checkout(request):
 
     initial = {
         "delivery_name": request.user.full_name,
+        "delivery_address": request.user.default_address,
+        "city": request.user.default_city,
         "phone": request.user.phone,
     }
     form = CheckoutForm(initial=initial)
