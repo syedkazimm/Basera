@@ -1,6 +1,6 @@
 {% extends "accounts/site_base.html" %}
 
-{% block title %}Order #{{ order.pk }}{% endblock %}
+{% block title %}Order {{ order.number }}{% endblock %}
 
 {% comment %}
   US-21: the confirmation page for one order — what was bought, where it is
@@ -11,8 +11,8 @@
 {% block content %}
 <div class="bt-container">
   <div class="bt-panel">
-    <p class="bt-eyebrow">Order #{{ order.pk }}</p>
-    <h1 class="bt-section-title">Thank you, {{ order.delivery_name }}!</h1>
+    <p class="bt-eyebrow">Order {{ order.number }}</p>
+    <h1 class="bt-section-title">{% if order.status == 'CANCELLED' %}Order cancelled{% else %}Thank you, {{ order.delivery_name }}!{% endif %}</h1>
     <p class="bt-muted">Placed {{ order.placed_at|date:"j F Y, g:i a" }} &middot;
       Status: <strong>{{ order.get_status_display }}</strong> &middot;
       Payment: <strong>{{ order.get_payment_method_display }}</strong></p>
@@ -48,8 +48,9 @@
     </div>
 
     <div class="bt-actions">
-      <a class="bt-btn" href="{% url 'catalogue' %}">Keep browsing plants</a>
-      <a class="bt-btn bt-btn--ghost" href="{% url 'cart' %}">Your cart</a>
+      {% if order.can_cancel %}<a class="bt-btn bt-btn--outline" href="{% url 'cancel_order' order.pk %}">Cancel order</a>{% endif %}
+      <a class="bt-btn" href="{% url 'my_orders' %}">My orders</a>
+      <a class="bt-btn bt-btn--ghost" href="{% url 'catalogue' %}">Keep browsing plants</a>
     </div>
   </div>
 </div>
