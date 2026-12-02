@@ -10,6 +10,18 @@ from django.templatetags.static import static
 from django.utils import timezone
 
 
+class StoredFile(models.Model):
+    """An uploaded file (a plant photo) kept in the database: see catalog/storage.py."""
+
+    name = models.CharField(max_length=255, unique=True)
+    content = models.BinaryField()
+    size = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
 class Region(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True)

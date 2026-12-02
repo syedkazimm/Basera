@@ -15,10 +15,10 @@ Including another URLconf
 from django.views.static import serve
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path, re_path
-from django.views.static import serve
+
+from catalog.media import serve_media
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -29,11 +29,6 @@ urlpatterns = [
     path('', include('growprofiles.urls')),
     path('', include('matching.urls')),
     path('', include('notifications.urls')),
+    # Uploaded plant photos, read from the database.
+    re_path(r'^media/(?P<path>.*)$', serve_media, name='media'),
 ]
-
-# Plant photos are served by Django while developing, and in production when
-# SERVE_MEDIA=True (see settings.py).
-if settings.SERVE_MEDIA:
-    urlpatterns += [
-        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
-    ]

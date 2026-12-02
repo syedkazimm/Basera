@@ -16,6 +16,7 @@ secrets.
 | Secret key | Render generates one; the site refuses to start without one when debug is off |
 | Site address | Render's address is added to `ALLOWED_HOSTS` and trusted origins automatically |
 | HTTPS | redirect to https, secure cookies, HSTS (1 hour at first) |
+| Plant photos | stored in the database and served by the app at `/media/`, so restarts and deploys keep them |
 | Starter plants and photos | `seed_catalog` runs on every deploy and puts missing photos back |
 | Demo logins | none on the live site (`SEED_DEMO_ACCOUNTS=False`); the admin is made from variables |
 
@@ -52,9 +53,12 @@ before relying on them:
   afterwards takes 30 to 60 seconds. Open the site a minute before a demo.
 - The free database is **time-limited** (reported as 30 days). Create it close to
   the demo date. A paid database starts at a few dollars a month.
-- The disk is wiped on restart. The 35 seeded photos come back on every deploy, but
-  a photo a seller uploads later would be lost; add a persistent disk or cloud
-  storage (S3, Cloudinary) before sellers can upload.
+- The disk is wiped on restart, so **photos are stored in the database**, including
+  the ones sellers upload. They last as long as the database does: when a free
+  database expires, they go with it (the next deploy restores only the 35 seeded
+  ones). Each upload is under 2 MB and counts towards the database's size limit.
+- A photo that was lost from the disk before this change cannot be recovered; the
+  seller has to upload it again.
 - `PYTHON_VERSION` in `render.yaml` is `3.13.9`. If Render says it does not have that
   version, change it to one it lists.
 
@@ -68,8 +72,8 @@ What was done about it, and what is left:
   about 64 KB each), the home hero from 349 KB to 189 KB, and the login background
   from a 1 MB PNG to a 99 KB JPEG. Tests (`basera_site/test_performance.py`) stop
   these from growing again.
-- **Done: photos and files are cached.** The photos present at start-up are served by
-  WhiteNoise with a week of caching; CSS, JS and images get a hash in their name and
+- **Done: photos and files are cached.** Plant photos are read from the database and
+  cached by the browser for a week; CSS, JS and images get a hash in their name and
   are cached for a year, and are sent compressed (the main stylesheet shrinks from
   19 KB to 5 KB). A repeat visit downloads almost nothing.
 - **Done: 2 workers with 4 threads each**, so a page with a dozen photos is not
@@ -100,7 +104,7 @@ then:
 ```bash
 export DEBUG=False SECRET_KEY='<any long random text>' ALLOWED_HOSTS=127.0.0.1
 export DATABASE_URL='postgres://basera_app:<password>@localhost:5433/<empty database>'
-export SEED_DEMO_ACCOUNTS=False SERVE_MEDIA=True SECURE_SSL_REDIRECT=False
+export SEED_DEMO_ACCOUNTS=False SECURE_SSL_REDIRECT=False
 export ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='<strong password>'
 ./build.sh
 gunicorn basera_site.wsgi:application --bind 127.0.0.1:8100
@@ -111,7 +115,7 @@ gunicorn basera_site.wsgi:application --bind 127.0.0.1:8100
 ## Variables reference
 
 `DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`,
-`SERVE_MEDIA`, `SEED_DEMO_ACCOUNTS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`,
+`SEED_DEMO_ACCOUNTS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`,
 `NURSERY_NAME`, `EMAIL_ADDRESS`, `EMAIL_APP_PASSWORD`, `SECURE_SSL_REDIRECT`,
 `SECURE_HSTS_SECONDS`. Locally they live in `.env` (see `.env.example`).
 

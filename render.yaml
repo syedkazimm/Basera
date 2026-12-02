@@ -27,8 +27,6 @@ services:
           property: connectionString
       - key: SEED_DEMO_ACCOUNTS      # No shared demo passwords on the public site.
         value: "False"
-      - key: SERVE_MEDIA             # Serve the plant photos from this service.
-        value: "True"
       # Fill these in on the Render dashboard (they are secrets, so they are not stored here):
       - key: ADMIN_EMAIL             # The site admin, created on the first deploy.
         sync: false
